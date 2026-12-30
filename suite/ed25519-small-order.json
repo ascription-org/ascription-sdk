@@ -1,0 +1,83 @@
+{
+  "note": "SYNTHETIC test data, computed by suite/small_order.py from the curve's definition. `x` is the value a JWK would carry. A verifier refuses every one of these as a key (Appendix B, Ed25519 row).",
+  "canonical": [
+    {
+      "hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "x": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "order": 4
+    },
+    {
+      "hex": "0000000000000000000000000000000000000000000000000000000000000080",
+      "x": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA",
+      "order": 4
+    },
+    {
+      "hex": "0100000000000000000000000000000000000000000000000000000000000000",
+      "x": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "order": 1
+    },
+    {
+      "hex": "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+      "x": "JuiVj8KyJ7BFw_SJ8u-Y8NXfrAXTxjM5sTgCiG1T_AU",
+      "order": 8
+    },
+    {
+      "hex": "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+      "x": "JuiVj8KyJ7BFw_SJ8u-Y8NXfrAXTxjM5sTgCiG1T_IU",
+      "order": 8
+    },
+    {
+      "hex": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+      "x": "xxdqcD1N2E-6PAt2DRBnDyogU_osOczGTsf9d5KsA3o",
+      "order": 8
+    },
+    {
+      "hex": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+      "x": "xxdqcD1N2E-6PAt2DRBnDyogU_osOczGTsf9d5KsA_o",
+      "order": 8
+    },
+    {
+      "hex": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "x": "7P_______________________________________38",
+      "order": 2
+    }
+  ],
+  "non_canonical": [
+    {
+      "hex": "0100000000000000000000000000000000000000000000000000000000000080",
+      "x": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA",
+      "of": "0100000000000000000000000000000000000000000000000000000000000000",
+      "why": "x = 0 with the sign bit set"
+    },
+    {
+      "hex": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "x": "7P________________________________________8",
+      "of": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "why": "x = 0 with the sign bit set"
+    },
+    {
+      "hex": "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "x": "7f_______________________________________38",
+      "of": "0000000000000000000000000000000000000000000000000000000000000000",
+      "why": "y written as y + p"
+    },
+    {
+      "hex": "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "x": "7f________________________________________8",
+      "of": "0000000000000000000000000000000000000000000000000000000000000080",
+      "why": "y written as y + p"
+    },
+    {
+      "hex": "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "x": "7v_______________________________________38",
+      "of": "0100000000000000000000000000000000000000000000000000000000000000",
+      "why": "y written as y + p"
+    },
+    {
+      "hex": "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "x": "7v________________________________________8",
+      "of": "0100000000000000000000000000000000000000000000000000000000000000",
+      "why": "y written as y + p, x = 0 with the sign bit set"
+    }
+  ]
+}

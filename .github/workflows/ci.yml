@@ -1,0 +1,71 @@
+# Tests of the conformance suite and of both SDKs. No secret is used; the token can only read.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: ascription-sdk, persist-credentials: false }
+      - id: reference
+        run: python3 -I -c "import json; print('commit=' + json.load(open('ascription-sdk/suite/manifest.json'))['reference']['commit'])" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: ascription-org/ascription-spec, ref: "${{ steps.reference.outputs.commit }}", path: ascription-spec, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14" }
+      - working-directory: ascription-sdk
+        run: |
+          python3 suite/compare.py --selftest
+          python3 -I suite/guide_check.py
+          python3 -I suite/guide_check.py --selftest
+          python3 suite/small_order.py --check
+          python3 suite/crafted.py --check
+          python3 suite/decodes.py --check
+  typescript:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.18.0", "26.13.1"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: ascription-sdk, persist-credentials: false }
+      - id: reference
+        run: python3 -I -c "import json; print('commit=' + json.load(open('ascription-sdk/suite/manifest.json'))['reference']['commit'])" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: ascription-org/ascription-spec, ref: "${{ steps.reference.outputs.commit }}", path: ascription-spec, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ matrix.node }}" }
+      - working-directory: ascription-sdk/typescript
+        run: |
+          npm ci --ignore-scripts
+          npm run gates
+  python:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: ascription-sdk, persist-credentials: false }
+      - id: reference
+        run: python3 -I -c "import json; print('commit=' + json.load(open('ascription-sdk/suite/manifest.json'))['reference']['commit'])" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: ascription-org/ascription-spec, ref: "${{ steps.reference.outputs.commit }}", path: ascription-spec, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ matrix.python }}" }
+      - working-directory: ascription-sdk/python
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+          .venv/bin/mypy
+          .venv/bin/pytest

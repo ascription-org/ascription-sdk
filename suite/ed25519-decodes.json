@@ -1,0 +1,246 @@
+{
+  "note": "SYNTHETIC test data, written by suite/decodes.py. Inputs only: this file holds no answers.",
+  "question": "Does this 32-byte string decode as an Ed25519 public key by RFC 8032 section 5.1.3? It does not if y is not below p, if no x exists for y, or if x is 0 and the sign bit is set. This is the decoding alone, not whether the SDK accepts the key: a point of small order decodes, and rule K5 refuses it all the same.",
+  "lines": "First the strings of `edge`, in order. Then `random.count` strings: string i, from 0, is the SHA-256 of the UTF-8 bytes of `random.prefix` followed by i in decimal.",
+  "report": "Under `decodes` in the results file: one string with one character per line, in order: `1` if the line decodes, `0` if it does not.",
+  "edge": [
+    {
+      "hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "about": "y = 0, sign bit 0"
+    },
+    {
+      "hex": "0000000000000000000000000000000000000000000000000000000000000080",
+      "about": "y = 0, sign bit 1"
+    },
+    {
+      "hex": "0100000000000000000000000000000000000000000000000000000000000000",
+      "about": "y = 1, sign bit 0"
+    },
+    {
+      "hex": "0100000000000000000000000000000000000000000000000000000000000080",
+      "about": "y = 1, sign bit 1"
+    },
+    {
+      "hex": "0200000000000000000000000000000000000000000000000000000000000000",
+      "about": "y = 2, sign bit 0"
+    },
+    {
+      "hex": "0200000000000000000000000000000000000000000000000000000000000080",
+      "about": "y = 2, sign bit 1"
+    },
+    {
+      "hex": "f6ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3f",
+      "about": "y = (p - 1) / 2, sign bit 0"
+    },
+    {
+      "hex": "f6ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbf",
+      "about": "y = (p - 1) / 2, sign bit 1"
+    },
+    {
+      "hex": "ebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p - 2, sign bit 0"
+    },
+    {
+      "hex": "ebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p - 2, sign bit 1"
+    },
+    {
+      "hex": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p - 1, sign bit 0"
+    },
+    {
+      "hex": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p - 1, sign bit 1"
+    },
+    {
+      "hex": "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p, sign bit 0"
+    },
+    {
+      "hex": "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p, sign bit 1"
+    },
+    {
+      "hex": "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 1, sign bit 0"
+    },
+    {
+      "hex": "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 1, sign bit 1"
+    },
+    {
+      "hex": "efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 2, sign bit 0"
+    },
+    {
+      "hex": "efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 2, sign bit 1"
+    },
+    {
+      "hex": "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 3, sign bit 0"
+    },
+    {
+      "hex": "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 3, sign bit 1"
+    },
+    {
+      "hex": "f1ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 4, sign bit 0"
+    },
+    {
+      "hex": "f1ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 4, sign bit 1"
+    },
+    {
+      "hex": "f2ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 5, sign bit 0"
+    },
+    {
+      "hex": "f2ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 5, sign bit 1"
+    },
+    {
+      "hex": "f3ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 6, sign bit 0"
+    },
+    {
+      "hex": "f3ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 6, sign bit 1"
+    },
+    {
+      "hex": "f4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 7, sign bit 0"
+    },
+    {
+      "hex": "f4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 7, sign bit 1"
+    },
+    {
+      "hex": "f5ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 8, sign bit 0"
+    },
+    {
+      "hex": "f5ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 8, sign bit 1"
+    },
+    {
+      "hex": "f6ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 9, sign bit 0"
+    },
+    {
+      "hex": "f6ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 9, sign bit 1"
+    },
+    {
+      "hex": "f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 10, sign bit 0"
+    },
+    {
+      "hex": "f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 10, sign bit 1"
+    },
+    {
+      "hex": "f8ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 11, sign bit 0"
+    },
+    {
+      "hex": "f8ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 11, sign bit 1"
+    },
+    {
+      "hex": "f9ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 12, sign bit 0"
+    },
+    {
+      "hex": "f9ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 12, sign bit 1"
+    },
+    {
+      "hex": "faffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 13, sign bit 0"
+    },
+    {
+      "hex": "faffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 13, sign bit 1"
+    },
+    {
+      "hex": "fbffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 14, sign bit 0"
+    },
+    {
+      "hex": "fbffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 14, sign bit 1"
+    },
+    {
+      "hex": "fcffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 15, sign bit 0"
+    },
+    {
+      "hex": "fcffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 15, sign bit 1"
+    },
+    {
+      "hex": "fdffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 16, sign bit 0"
+    },
+    {
+      "hex": "fdffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 16, sign bit 1"
+    },
+    {
+      "hex": "feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 17, sign bit 0"
+    },
+    {
+      "hex": "feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 17, sign bit 1"
+    },
+    {
+      "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "y = p + 18, sign bit 0"
+    },
+    {
+      "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "about": "y = p + 18, sign bit 1"
+    },
+    {
+      "hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "about": "a point of order 4 (suite/ed25519-small-order.json)"
+    },
+    {
+      "hex": "0000000000000000000000000000000000000000000000000000000000000080",
+      "about": "a point of order 4 (suite/ed25519-small-order.json)"
+    },
+    {
+      "hex": "0100000000000000000000000000000000000000000000000000000000000000",
+      "about": "a point of order 1 (suite/ed25519-small-order.json)"
+    },
+    {
+      "hex": "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+      "about": "a point of order 8 (suite/ed25519-small-order.json)"
+    },
+    {
+      "hex": "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+      "about": "a point of order 8 (suite/ed25519-small-order.json)"
+    },
+    {
+      "hex": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+      "about": "a point of order 8 (suite/ed25519-small-order.json)"
+    },
+    {
+      "hex": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+      "about": "a point of order 8 (suite/ed25519-small-order.json)"
+    },
+    {
+      "hex": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "about": "a point of order 2 (suite/ed25519-small-order.json)"
+    }
+  ],
+  "random": {
+    "prefix": "SYNTHETIC ed25519 decode case ",
+    "count": 100000
+  },
+  "total": 100058,
+  "sha256_of_all_lines": "5a75b30f1034874d279780f8a0561d84fd36e015596c38c008d58c6a0f4c2d07"
+}

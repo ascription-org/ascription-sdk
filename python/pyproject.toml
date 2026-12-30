@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ascription"
+version = "0.0.0"
+description = "DRAFT, not reviewed, not for production: create and verify Ascription acts, signed by an agent and vouched for by its provider."
+requires-python = ">=3.12"
+authors = [{ name = "Wanseob Lim" }, { name = "Simon Seojoon Kim" }]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["cryptography==51.0.1"]
+classifiers = ["Private :: Do Not Upload", "Typing :: Typed"]
+
+[project.urls]
+Repository = "https://github.com/ascription-org/ascription-sdk"
+Issues = "https://github.com/ascription-org/ascription-sdk/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ascription"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -p no:cacheprovider"
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "src:tests"
+files = ["src", "tests"]

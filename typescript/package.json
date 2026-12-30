@@ -1,0 +1,76 @@
+{
+  "name": "@ascription/sdk",
+  "version": "0.1.0-draft.1",
+  "description": "DRAFT, not reviewed, not for production: create, sign and verify Ascription acts.",
+  "homepage": "https://github.com/ascription-org/ascription-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/ascription-org/ascription-sdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ascription-org/ascription-sdk.git",
+    "directory": "typescript"
+  },
+  "contributors": [
+    {
+      "name": "Wanseob Lim"
+    },
+    {
+      "name": "Simon Seojoon Kim"
+    }
+  ],
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "draft"
+  },
+  "files": [
+    "dist",
+    "COPIED.md",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./provider": "./dist/provider.js",
+    "./domain": "./dist/domain.js",
+    "./ml-dsa": "./dist/ml_dsa.js",
+    "./testing": "./dist/testing.js"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.build.json --noEmit",
+    "pretest": "npm run build",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "vectors": "node tools/run_vectors.ts",
+    "controls": "node tools/controls.ts",
+    "gates": "npm run typecheck && npm test && npm run vectors && npm run controls",
+    "browsers:install": "PLAYWRIGHT_BROWSERS_PATH=.browsers playwright-core install firefox webkit chromium-headless-shell",
+    "browsers": "npm run build && node tools/browser_check.ts",
+    "browsers:ios": "npm run build && node tools/browser_check.ts --ios"
+  },
+  "dependencies": {
+    "@noble/curves": "2.5.1"
+  },
+  "peerDependencies": {
+    "@noble/post-quantum": "0.8.0"
+  },
+  "peerDependenciesMeta": {
+    "@noble/post-quantum": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@noble/hashes": "2.5.1",
+    "@noble/post-quantum": "0.8.0",
+    "@types/node": "26.6.12",
+    "jose": "6.3.1",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}

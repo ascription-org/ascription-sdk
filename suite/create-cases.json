@@ -1,0 +1,4085 @@
+{
+  "note": "Cases for creating (rules C1-C13, O1-O7). SYNTHETIC; cases of the suite's own, not reference vectors and not part of the specification. No key, token or bundle is stored here: `_of` names a case of the reference check vectors whose bundle, act or agent token is read in place.",
+  "how": "A key is named by its label in `keys.labels` of the reference check vectors, or of the key-set vectors if it is not there, and is derived as those files say (synthetic, published, never use). `now` and `jti` are injected. `agentToken_of` is the agent token in that reference case's bundle; `bundle_of` is that case's bundle as bytes; `proofsIncludeAgentToken` means the one proof given is that agent token. Each SDK reports under `created` in its results file: {\"token\": <the JWS>} for issueAgentToken, {\"bundle\": <the bundle as text>} for createAct and attachProofs, or {\"error\": <code>} when the call refuses. Ed25519 is deterministic, so both SDKs must give the same bytes; where `expect` names a reference case, they must also equal what the reference's generator wrote. makeKeyFile reports {\"metadata\": <text>, \"keySet\": <text>}. `verify` marks a case whose bundle the other SDK checks (rule T10). An ES256 or ML-DSA signature is not compared: see `deterministic` and `experimental` in rule T8. `agentToken_of_own` is the agent token in the bundle that the recipe of that case of `sdk-cases.json` gives. `expect: { \"made\": true }` asks only that a bundle is made; the two SDKs' bundles must still be equal, byte for byte. issueAgentToken takes `ascriptionDomain`, the mark (rule O1). makeAscriptionFile reports {\"file\": <text>} and is compared with `file_text`. In an expected act payload, `ascription` stands where rule C5 puts it.",
+  "cases": [
+    {
+      "id": "create-issue-token-equals-reference",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "token_of": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-act-equals-reference",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "bundle_of": "valid-ed25519"
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-act-with-nonce-and-proofs",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 120,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "nonce": "SYNTHETIC-nonce-1",
+        "proofs": [
+          "SYNTHETIC-proof-1",
+          "SYNTHETIC-proof-2"
+        ]
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000120,
+          "jti": "SYNTHETIC-7c1e",
+          "nonce": "SYNTHETIC-nonce-1",
+          "proof_digests": [
+            "UQtgZt1vts94Mwg-FHR-nTEAwgSm9ZiRsk5T8j4Maso",
+            "tOTw4cDAaIHi3GC-lSNRlHOHTOcaoeqE8lJiv84orHw"
+          ],
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "token_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-proof-1",
+          "SYNTHETIC-proof-2"
+        ]
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-reserved-claim",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "iss": "SYNTHETIC"
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-lifetime-301",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 301,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      },
+      "about": "More than 300 seconds without the second argument (rule C13)."
+    },
+    {
+      "id": "create-signer-is-not-the-token-key",
+      "call": "createAct",
+      "args": {
+        "signerKey": "otherAgent",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "signer.not-token-key"
+      }
+    },
+    {
+      "id": "create-token-expired",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797086400,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "token.expired"
+      }
+    },
+    {
+      "id": "create-33-proofs",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "proofs": [
+          "SYNTHETIC-proof-1",
+          "SYNTHETIC-proof-2",
+          "SYNTHETIC-proof-3",
+          "SYNTHETIC-proof-4",
+          "SYNTHETIC-proof-5",
+          "SYNTHETIC-proof-6",
+          "SYNTHETIC-proof-7",
+          "SYNTHETIC-proof-8",
+          "SYNTHETIC-proof-9",
+          "SYNTHETIC-proof-10",
+          "SYNTHETIC-proof-11",
+          "SYNTHETIC-proof-12",
+          "SYNTHETIC-proof-13",
+          "SYNTHETIC-proof-14",
+          "SYNTHETIC-proof-15",
+          "SYNTHETIC-proof-16",
+          "SYNTHETIC-proof-17",
+          "SYNTHETIC-proof-18",
+          "SYNTHETIC-proof-19",
+          "SYNTHETIC-proof-20",
+          "SYNTHETIC-proof-21",
+          "SYNTHETIC-proof-22",
+          "SYNTHETIC-proof-23",
+          "SYNTHETIC-proof-24",
+          "SYNTHETIC-proof-25",
+          "SYNTHETIC-proof-26",
+          "SYNTHETIC-proof-27",
+          "SYNTHETIC-proof-28",
+          "SYNTHETIC-proof-29",
+          "SYNTHETIC-proof-30",
+          "SYNTHETIC-proof-31",
+          "SYNTHETIC-proof-32",
+          "SYNTHETIC-proof-33"
+        ]
+      },
+      "expect": {
+        "error": "input.proofs"
+      }
+    },
+    {
+      "id": "create-proof-is-the-agent-token",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "proofsIncludeAgentToken": true
+      },
+      "expect": {
+        "error": "input.proofs"
+      }
+    },
+    {
+      "id": "attach-one-approval",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-approval-1"
+        ]
+      },
+      "expect": {
+        "act_of": "valid-ed25519",
+        "token_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-approval-1"
+        ]
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "attach-repeats-dropped",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-approval-1",
+          "SYNTHETIC-approval-1",
+          "SYNTHETIC-approval-2"
+        ]
+      },
+      "expect": {
+        "act_of": "valid-ed25519",
+        "token_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-approval-1",
+          "SYNTHETIC-approval-2"
+        ]
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "attach-nothing-added",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofs": []
+      },
+      "expect": {
+        "bundle_of": "valid-ed25519"
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "attach-refuses-the-agent-token",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofsIncludeAgentToken": true
+      },
+      "expect": {
+        "error": "input.proofs"
+      }
+    },
+    {
+      "id": "attach-refuses-an-unknown-member",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-unknown-bundle-member-ignored",
+        "proofs": [
+          "SYNTHETIC-approval-1"
+        ]
+      },
+      "expect": {
+        "error": "input.bundle"
+      }
+    },
+    {
+      "id": "create-act-exactly-262144-bytes",
+      "about": "The largest bundle createAct makes (C3). `claims_pad` N adds, after the given claims, a claim `pad` of N letters `a`. One proof is given so that the exact size can be reached: without it the bound falls between two lengths that base64url can give.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims_pad": 195619,
+        "proofs": [
+          "SYNTHETIC-proof-1"
+        ]
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000300,
+          "jti": "SYNTHETIC-7c1e",
+          "proof_digests": [
+            "UQtgZt1vts94Mwg-FHR-nTEAwgSm9ZiRsk5T8j4Maso"
+          ],
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "act_payload_pad": 195619,
+        "token_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-proof-1"
+        ],
+        "bundle_bytes": 262144
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-act-over-262144-bytes",
+      "about": "One more letter gives 262145 bytes: refused before signing.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims_pad": 195620,
+        "proofs": [
+          "SYNTHETIC-proof-1"
+        ]
+      },
+      "expect": {
+        "error": "input.too-large"
+      }
+    },
+    {
+      "id": "create-act-with-a-repeated-proof",
+      "about": "C6: proofs are listed and carried as given, repeats included.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "proofs": [
+          "SYNTHETIC-proof-1",
+          "SYNTHETIC-proof-1"
+        ]
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000300,
+          "jti": "SYNTHETIC-7c1e",
+          "proof_digests": [
+            "UQtgZt1vts94Mwg-FHR-nTEAwgSm9ZiRsk5T8j4Maso",
+            "UQtgZt1vts94Mwg-FHR-nTEAwgSm9ZiRsk5T8j4Maso"
+          ],
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "token_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-proof-1",
+          "SYNTHETIC-proof-1"
+        ]
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-33-proofs-one-repeated",
+      "about": "C3 counts the proofs as given: 33 with one repeat is 33.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "proofs": [
+          "SYNTHETIC-proof-1",
+          "SYNTHETIC-proof-2",
+          "SYNTHETIC-proof-3",
+          "SYNTHETIC-proof-4",
+          "SYNTHETIC-proof-5",
+          "SYNTHETIC-proof-6",
+          "SYNTHETIC-proof-7",
+          "SYNTHETIC-proof-8",
+          "SYNTHETIC-proof-9",
+          "SYNTHETIC-proof-10",
+          "SYNTHETIC-proof-11",
+          "SYNTHETIC-proof-12",
+          "SYNTHETIC-proof-13",
+          "SYNTHETIC-proof-14",
+          "SYNTHETIC-proof-15",
+          "SYNTHETIC-proof-16",
+          "SYNTHETIC-proof-17",
+          "SYNTHETIC-proof-18",
+          "SYNTHETIC-proof-19",
+          "SYNTHETIC-proof-20",
+          "SYNTHETIC-proof-21",
+          "SYNTHETIC-proof-22",
+          "SYNTHETIC-proof-23",
+          "SYNTHETIC-proof-24",
+          "SYNTHETIC-proof-25",
+          "SYNTHETIC-proof-26",
+          "SYNTHETIC-proof-27",
+          "SYNTHETIC-proof-28",
+          "SYNTHETIC-proof-29",
+          "SYNTHETIC-proof-30",
+          "SYNTHETIC-proof-31",
+          "SYNTHETIC-proof-32",
+          "SYNTHETIC-proof-1"
+        ]
+      },
+      "expect": {
+        "error": "input.proofs"
+      }
+    },
+    {
+      "id": "create-act-clock-not-whole-seconds",
+      "about": "C10: `now` gives 1797000000.5.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000.5,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.clock"
+      }
+    },
+    {
+      "id": "create-issue-token-clock-not-whole-seconds",
+      "about": "C10: `now` gives 1797000000.5.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000.5,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.clock"
+      }
+    },
+    {
+      "id": "create-issue-token-agent-key-with-kid",
+      "about": "O2 (N4): `agentKeyExtra` adds these members to the agent's public key. A kid could carry a user's name.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "agentKeyExtra": {
+          "kid": "SYNTHETIC-kid"
+        },
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.agent-key"
+      }
+    },
+    {
+      "id": "create-issue-token-agent-key-with-use",
+      "about": "O2: any member that is not the key type's own.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "agentKeyExtra": {
+          "use": "sig"
+        },
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.agent-key"
+      }
+    },
+    {
+      "id": "create-issue-token-agent-key-in-another-order",
+      "about": "O1: cnf.jwk is written in O4's order whatever the caller's. `agentKeyMemberOrder` is the order in which the caller's JWK has its members.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "agentKeyMemberOrder": [
+          "alg",
+          "x",
+          "crv",
+          "kty"
+        ],
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "token_of": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-issue-token-es256-agent-key-off-the-curve",
+      "about": "K7: `agentJwk` is the agent's key given whole: the vectors' ES256 agent key with y + 1, not a point of P-256.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "agentJwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "if6RS6-x685NGhN6xAAYzWEE1FCqCerwl9eD_Qon4Lw",
+          "y": "l7WuZzAFnFYU-D5OA2JaV8xvtwK1nmCX3uWdLX4FaAY",
+          "alg": "ES256"
+        },
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.agent-key"
+      }
+    },
+    {
+      "id": "attach-32-after-a-repeat-is-dropped",
+      "about": "C7 counts after repeats are dropped: 33 given, 32 kept.",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-approval-1",
+          "SYNTHETIC-approval-2",
+          "SYNTHETIC-approval-3",
+          "SYNTHETIC-approval-4",
+          "SYNTHETIC-approval-5",
+          "SYNTHETIC-approval-6",
+          "SYNTHETIC-approval-7",
+          "SYNTHETIC-approval-8",
+          "SYNTHETIC-approval-9",
+          "SYNTHETIC-approval-10",
+          "SYNTHETIC-approval-11",
+          "SYNTHETIC-approval-12",
+          "SYNTHETIC-approval-13",
+          "SYNTHETIC-approval-14",
+          "SYNTHETIC-approval-15",
+          "SYNTHETIC-approval-16",
+          "SYNTHETIC-approval-17",
+          "SYNTHETIC-approval-18",
+          "SYNTHETIC-approval-19",
+          "SYNTHETIC-approval-20",
+          "SYNTHETIC-approval-21",
+          "SYNTHETIC-approval-22",
+          "SYNTHETIC-approval-23",
+          "SYNTHETIC-approval-24",
+          "SYNTHETIC-approval-25",
+          "SYNTHETIC-approval-26",
+          "SYNTHETIC-approval-27",
+          "SYNTHETIC-approval-28",
+          "SYNTHETIC-approval-29",
+          "SYNTHETIC-approval-30",
+          "SYNTHETIC-approval-31",
+          "SYNTHETIC-approval-32",
+          "SYNTHETIC-approval-1"
+        ]
+      },
+      "expect": {
+        "act_of": "valid-ed25519",
+        "token_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-approval-1",
+          "SYNTHETIC-approval-2",
+          "SYNTHETIC-approval-3",
+          "SYNTHETIC-approval-4",
+          "SYNTHETIC-approval-5",
+          "SYNTHETIC-approval-6",
+          "SYNTHETIC-approval-7",
+          "SYNTHETIC-approval-8",
+          "SYNTHETIC-approval-9",
+          "SYNTHETIC-approval-10",
+          "SYNTHETIC-approval-11",
+          "SYNTHETIC-approval-12",
+          "SYNTHETIC-approval-13",
+          "SYNTHETIC-approval-14",
+          "SYNTHETIC-approval-15",
+          "SYNTHETIC-approval-16",
+          "SYNTHETIC-approval-17",
+          "SYNTHETIC-approval-18",
+          "SYNTHETIC-approval-19",
+          "SYNTHETIC-approval-20",
+          "SYNTHETIC-approval-21",
+          "SYNTHETIC-approval-22",
+          "SYNTHETIC-approval-23",
+          "SYNTHETIC-approval-24",
+          "SYNTHETIC-approval-25",
+          "SYNTHETIC-approval-26",
+          "SYNTHETIC-approval-27",
+          "SYNTHETIC-approval-28",
+          "SYNTHETIC-approval-29",
+          "SYNTHETIC-approval-30",
+          "SYNTHETIC-approval-31",
+          "SYNTHETIC-approval-32"
+        ]
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "attach-33-proofs",
+      "about": "33 different proofs.",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-approval-1",
+          "SYNTHETIC-approval-2",
+          "SYNTHETIC-approval-3",
+          "SYNTHETIC-approval-4",
+          "SYNTHETIC-approval-5",
+          "SYNTHETIC-approval-6",
+          "SYNTHETIC-approval-7",
+          "SYNTHETIC-approval-8",
+          "SYNTHETIC-approval-9",
+          "SYNTHETIC-approval-10",
+          "SYNTHETIC-approval-11",
+          "SYNTHETIC-approval-12",
+          "SYNTHETIC-approval-13",
+          "SYNTHETIC-approval-14",
+          "SYNTHETIC-approval-15",
+          "SYNTHETIC-approval-16",
+          "SYNTHETIC-approval-17",
+          "SYNTHETIC-approval-18",
+          "SYNTHETIC-approval-19",
+          "SYNTHETIC-approval-20",
+          "SYNTHETIC-approval-21",
+          "SYNTHETIC-approval-22",
+          "SYNTHETIC-approval-23",
+          "SYNTHETIC-approval-24",
+          "SYNTHETIC-approval-25",
+          "SYNTHETIC-approval-26",
+          "SYNTHETIC-approval-27",
+          "SYNTHETIC-approval-28",
+          "SYNTHETIC-approval-29",
+          "SYNTHETIC-approval-30",
+          "SYNTHETIC-approval-31",
+          "SYNTHETIC-approval-32",
+          "SYNTHETIC-approval-33"
+        ]
+      },
+      "expect": {
+        "error": "input.proofs"
+      }
+    },
+    {
+      "id": "attach-to-exactly-262144-bytes",
+      "about": "`proofs_of_length` [N] stands for one proof of N letters `a`.",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofs_of_length": [
+          260940
+        ]
+      },
+      "expect": {
+        "act_of": "valid-ed25519",
+        "token_of": "valid-ed25519",
+        "proofs_of_length": [
+          260940
+        ],
+        "bundle_bytes": 262144
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "attach-to-262145-bytes",
+      "about": "One byte over.",
+      "call": "attachProofs",
+      "args": {
+        "bundle_of": "valid-ed25519",
+        "proofs_of_length": [
+          260941
+        ]
+      },
+      "expect": {
+        "error": "input.too-large"
+      }
+    },
+    {
+      "id": "create-es256-token",
+      "about": "ES256 signatures differ from run to run: the header and payload must be the reference's, the signature is checked by the other SDK (T10) through create-es256-act.",
+      "call": "issueAgentToken",
+      "deterministic": false,
+      "args": {
+        "signerKey": "providerEc",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEc",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "token_signing_input_of": "valid-es256"
+      }
+    },
+    {
+      "id": "create-es256-act",
+      "about": "`agentToken_from` is the token this SDK made in that case.",
+      "call": "createAct",
+      "deterministic": false,
+      "args": {
+        "signerKey": "agentEc",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "agentToken_from": "create-es256-token"
+      },
+      "expect": {
+        "act_signing_input_of": "valid-es256",
+        "token_from": "create-es256-token",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-es256"
+      }
+    },
+    {
+      "id": "create-ml-dsa-44-token",
+      "about": "ML-DSA is experimental (K6).",
+      "call": "issueAgentToken",
+      "deterministic": false,
+      "experimental": true,
+      "args": {
+        "signerKey": "providerMl44",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentMl44",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "token_signing_input_of": "valid-ml-dsa-44-act-and-token"
+      }
+    },
+    {
+      "id": "create-ml-dsa-44-act",
+      "about": "ML-DSA act under an ML-DSA token, both made by this SDK.",
+      "call": "createAct",
+      "deterministic": false,
+      "experimental": true,
+      "args": {
+        "signerKey": "agentMl44",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "agentToken_from": "create-ml-dsa-44-token"
+      },
+      "expect": {
+        "act_signing_input_of": "valid-ml-dsa-44-act-and-token",
+        "token_from": "create-ml-dsa-44-token",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ml-dsa-44-act-and-token"
+      }
+    },
+    {
+      "id": "create-ml-dsa-65-act",
+      "about": "ML-DSA-65 act under the reference's Ed25519 token.",
+      "call": "createAct",
+      "deterministic": false,
+      "experimental": true,
+      "args": {
+        "signerKey": "agentMl65",
+        "agentToken_of": "valid-ml-dsa-65-act-ed25519-token",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "act_signing_input_of": "valid-ml-dsa-65-act-ed25519-token",
+        "token_of": "valid-ml-dsa-65-act-ed25519-token",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ml-dsa-65-act-ed25519-token"
+      }
+    },
+    {
+      "id": "create-ml-dsa-87-act",
+      "about": "ML-DSA-87 act under the reference's Ed25519 token.",
+      "call": "createAct",
+      "deterministic": false,
+      "experimental": true,
+      "args": {
+        "signerKey": "agentMl87",
+        "agentToken_of": "valid-ml-dsa-87-act-ed25519-token",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "act_signing_input_of": "valid-ml-dsa-87-act-ed25519-token",
+        "token_of": "valid-ml-dsa-87-act-ed25519-token",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ml-dsa-87-act-ed25519-token"
+      }
+    },
+    {
+      "id": "key-file-equals-reference",
+      "about": "O3, O4: the reference's own key file and key set, byte for byte. In `keys`, `key` names a label and stands for that key's public JWK with its `alg`; `kid` is added.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "metadata_of_base": true,
+        "key_set_of": "set-good-key-alone"
+      }
+    },
+    {
+      "id": "key-file-two-keys",
+      "about": "`unselected` is a label of the key-set vectors.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1"
+          },
+          {
+            "key": "unselected",
+            "kid": "SYNTHETIC-unselected"
+          }
+        ]
+      },
+      "expect": {
+        "metadata_of_base": true,
+        "key_set_of": "set-good-key-and-another"
+      }
+    },
+    {
+      "id": "key-file-members-in-another-order",
+      "about": "O4: the members are written in the rule's order whatever the caller's. `memberOrder` is the order in which the caller's JWK has them.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1",
+            "memberOrder": [
+              "kid",
+              "alg",
+              "x",
+              "crv",
+              "kty"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "metadata_of_base": true,
+        "key_set_of": "set-good-key-alone"
+      }
+    },
+    {
+      "id": "key-file-one-kid-two-algs",
+      "about": "The same kid under two algs is allowed: A.3 selects by kid and alg.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1"
+          },
+          {
+            "key": "providerEc",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "metadata_of_base": true,
+        "key_set_of_pinned": [
+          "valid-ed25519",
+          "valid-es256"
+        ]
+      }
+    },
+    {
+      "id": "key-file-no-keys",
+      "about": "An empty list withdraws every key.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": []
+      },
+      "expect": {
+        "metadata_of_base": true,
+        "key_set_text": "{\"keys\":[]}"
+      }
+    },
+    {
+      "id": "key-file-refuses-a-private-member",
+      "about": "`extra` adds these members to the JWK.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1",
+            "extra": {
+              "d": "AA"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.keys"
+      }
+    },
+    {
+      "id": "key-file-refuses-another-member",
+      "about": "O5: only the type's own members, alg and kid.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1",
+            "extra": {
+              "use": "sig"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.keys"
+      }
+    },
+    {
+      "id": "key-file-refuses-kid-and-alg-twice",
+      "about": "Two Ed25519 keys under one kid: A.3 would find more than one.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1"
+          },
+          {
+            "key": "unselected",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.keys"
+      }
+    },
+    {
+      "id": "key-file-refuses-an-empty-kid",
+      "about": "O5.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": ""
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.keys"
+      }
+    },
+    {
+      "id": "key-file-refuses-a-small-order-key",
+      "about": "K5: `jwk` is given whole; its x is the identity, from suite/ed25519-small-order.json.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "jwk": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.keys"
+      }
+    },
+    {
+      "id": "key-file-refuses-an-es256-key-off-the-curve",
+      "about": "K7: the vectors' ES256 provider key with y + 1, not a point of P-256.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "q7U0H8QV9WmVZKyktGb74_Ga-98H8xGbWSSjvFcur24",
+              "y": "0kQu-lTxwoWuJ1TnBy56XMjDBzKGghtDTF0O65XwypY",
+              "alg": "ES256",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.keys"
+      }
+    },
+    {
+      "id": "key-file-refuses-a-jwks-uri-with-a-query",
+      "about": "SP12.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/jwks.json?v=1",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.jwks-uri"
+      }
+    },
+    {
+      "id": "key-file-refuses-an-http-jwks-uri",
+      "about": "SP12.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "http://operator.example/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.jwks-uri"
+      }
+    },
+    {
+      "id": "key-file-refuses-an-issuer-with-a-path",
+      "about": "A.3: nothing follows the host.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example/agents",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "key": "providerEd",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.issuer"
+      }
+    },
+    {
+      "id": "create-with-token-without-dwk",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-dwk-missing",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-dwk-wrong",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-dwk-wrong",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-without-kid",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-no-kid",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-alg-eddsa",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-alg-eddsa",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-header-crit",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-header-crit",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-typ-wrong",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-typ-wrong",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-iss-with-port",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-iss-port",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-without-cnf",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-no-cnf",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-cnf-with-d",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-cnf-has-d",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-cnf-without-alg",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-cnf-no-alg",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-cnf-small-order-key",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-cnf-small-order-key",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-cnf-kty-mismatch",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-cnf-kty-mismatch",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-exp-a-string",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-exp-is-string",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-exp-equals-iat",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-exp-equals-iat",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-exp-before-iat",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-exp-before-iat",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-signature-s-plus-l",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-signature-s-plus-l",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-sub-of-another-host",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "bind-sub-other-host",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-sub-without-at",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "bind-sub-without-at",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-without-sub",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-without-sub",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-expired-exactly-now",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-expired",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.expired"
+      }
+    },
+    {
+      "id": "create-with-token-iat-ahead-of-the-clock",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-iat-beyond-skew",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000100,
+          "exp": 1797000220,
+          "jti": "SYNTHETIC-d1"
+        },
+        "token_of": "token-iat-beyond-skew",
+        "proofs": []
+      }
+    },
+    {
+      "id": "create-with-token-lifetime-over-24-hours",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-lifetime-over-24h",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000100,
+          "exp": 1797000220,
+          "jti": "SYNTHETIC-d1"
+        },
+        "token_of": "token-lifetime-over-24h",
+        "proofs": []
+      }
+    },
+    {
+      "id": "create-with-token-signed-by-another-key",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "token-signed-by-another-key",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000100,
+          "exp": 1797000220,
+          "jti": "SYNTHETIC-d1"
+        },
+        "token_of": "token-signed-by-another-key",
+        "proofs": []
+      }
+    },
+    {
+      "id": "create-with-token-nbf-ahead-of-the-clock",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-nbf-one-second-past-skew",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "made": true
+      }
+    },
+    {
+      "id": "create-with-token-nbf-a-string",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-nbf-is-a-string",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-nbf-true",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-nbf-is-true",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-aud-a-number",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-a-number",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-aud-null",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-null",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-aud-an-object",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-an-object",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-aud-array-with-a-number",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-array-with-a-number-beside-the-recipient",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-aud-array-in-an-array",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-array-in-an-array",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-aud-another-party",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-is-another-party",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "made": true
+      }
+    },
+    {
+      "id": "create-with-token-aud-empty-array",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-empty-array",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "made": true
+      }
+    },
+    {
+      "id": "create-with-token-aud-the-recipient",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-aud-is-the-recipient",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "made": true
+      }
+    },
+    {
+      "id": "create-with-token-header-b64-true",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-header-b64-true",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-header-b64-false",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-header-b64-false",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-header-other-members",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-header-other-members-are-ignored",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "made": true
+      }
+    },
+    {
+      "id": "create-with-token-cnf-ed25519-key-does-not-decode",
+      "rule": "C11",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of_own": "sdk-token-cnf-ed25519-point-does-not-decode",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 120,
+        "now": 1797000100,
+        "jti": "SYNTHETIC-d1"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-issue-token-ed25519-agent-key-does-not-decode",
+      "about": "K8: `agentJwk` is the agent's key given whole: y = 2, for which the curve has no x.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "agentJwk": {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "alg": "Ed25519"
+        },
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.agent-key"
+      }
+    },
+    {
+      "id": "key-file-refuses-an-ed25519-key-that-does-not-decode",
+      "about": "K8: `jwk` is given whole: y = 2, for which the curve has no x.",
+      "call": "makeKeyFile",
+      "args": {
+        "issuer": "https://operator.example",
+        "jwksUri": "https://operator.example/.well-known/jwks.json",
+        "keys": [
+          {
+            "jwk": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.keys"
+      }
+    },
+    {
+      "id": "issue-token-for-a-firm-equals-reference",
+      "rule": "O1",
+      "about": "The mark names a firm's domain; the issuer is the platform.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "firm.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "token_of": "valid-ascription-domain-differs-from-provider"
+      }
+    },
+    {
+      "id": "issue-token-for-a-local-label-equals-reference",
+      "rule": "O1",
+      "about": "A name whose last label is `test` is in A.3's form: it is usable where pins are held.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "family.test",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "token_of": "valid-local-label-as-ascription-domain-only"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-in-capitals",
+      "rule": "O1",
+      "about": "Not in the form A.3 gives for a host.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "Firm.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-one-label",
+      "rule": "O1",
+      "about": "One label is not a domain name.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "firm",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-with-scheme",
+      "rule": "O1",
+      "about": "A domain, not a URL.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "https://firm.example",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-with-port",
+      "rule": "O1",
+      "about": "No port.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "firm.example:443",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-trailing-dot",
+      "rule": "O1",
+      "about": "No trailing dot.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "firm.example.",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-empty",
+      "rule": "O1",
+      "about": "The empty string.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-a-number",
+      "rule": "O1",
+      "about": "Not a string.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": 7,
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-null",
+      "rule": "O1",
+      "about": "Never \"left out\": the mark has no default.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": null,
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-a-list",
+      "rule": "O1",
+      "about": "One agent identifier, one ascription domain.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": [
+          "firm.example"
+        ],
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "create-act-for-a-firm-equals-reference",
+      "rule": "C2",
+      "about": "`ascription` is written from the token's mark, not from its issuer.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ascription-domain-differs-from-provider",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "bundle_of": "valid-ascription-domain-differs-from-provider"
+      },
+      "verify": {
+        "as": "valid-ascription-domain-differs-from-provider"
+      }
+    },
+    {
+      "id": "create-act-with-thread-and-reply-equals-reference",
+      "rule": "C12",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew",
+        "inReplyTo": "7po29Aj__KqiC6BEoSkoOAruJf1ZCD7pqZrX288Czkk",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "bundle_of": "valid-thread-and-reply-claims"
+      },
+      "verify": {
+        "as": "valid-thread-and-reply-claims"
+      }
+    },
+    {
+      "id": "create-act-with-reply-alone-equals-reference",
+      "rule": "C12",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "inReplyTo": "7po29Aj__KqiC6BEoSkoOAruJf1ZCD7pqZrX288Czkk",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "bundle_of": "valid-reply-claim"
+      }
+    },
+    {
+      "id": "create-act-conversation-claims-after-nonce-proofs-and-claims",
+      "rule": "C5",
+      "about": "The order of every member the SDK can write.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 120,
+        "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew",
+        "inReplyTo": "7po29Aj__KqiC6BEoSkoOAruJf1ZCD7pqZrX288Czkk",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "nonce": "SYNTHETIC-nonce-1",
+        "proofs": [
+          "SYNTHETIC-proof-1"
+        ]
+      },
+      "expect": {
+        "token_of": "valid-ed25519",
+        "proofs": [
+          "SYNTHETIC-proof-1"
+        ],
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000120,
+          "jti": "SYNTHETIC-7c1e",
+          "nonce": "SYNTHETIC-nonce-1",
+          "proof_digests": [
+            "UQtgZt1vts94Mwg-FHR-nTEAwgSm9ZiRsk5T8j4Maso"
+          ],
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew",
+          "in_reply_to": "7po29Aj__KqiC6BEoSkoOAruJf1ZCD7pqZrX288Czkk"
+        }
+      }
+    },
+    {
+      "id": "create-thread-42-characters",
+      "rule": "C12",
+      "about": "One character short.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoeze",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.thread"
+      }
+    },
+    {
+      "id": "create-thread-44-characters",
+      "rule": "C12",
+      "about": "One character too many.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezewA",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.thread"
+      }
+    },
+    {
+      "id": "create-thread-padded",
+      "rule": "C12",
+      "about": "Padding is not the one spelling.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew=",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.thread"
+      }
+    },
+    {
+      "id": "create-thread-with-unused-bits",
+      "rule": "C12",
+      "about": "43 characters that are not the one spelling of 32 bytes: the last character has unused bits set.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezex",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.thread"
+      }
+    },
+    {
+      "id": "create-thread-a-number",
+      "rule": "C12",
+      "about": "Not a string.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "thread": 7,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.thread"
+      }
+    },
+    {
+      "id": "create-thread-an-act-digest-in-a-list",
+      "rule": "C12",
+      "about": "One digest, not a list.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "thread": [
+          "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew"
+        ],
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.thread"
+      }
+    },
+    {
+      "id": "create-reply-to-42-characters",
+      "rule": "C12",
+      "about": "One character short.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "inReplyTo": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoeze",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.in-reply-to"
+      }
+    },
+    {
+      "id": "create-reply-to-44-characters",
+      "rule": "C12",
+      "about": "One character too many.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "inReplyTo": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezewA",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.in-reply-to"
+      }
+    },
+    {
+      "id": "create-reply-to-padded",
+      "rule": "C12",
+      "about": "Padding is not the one spelling.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "inReplyTo": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew=",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.in-reply-to"
+      }
+    },
+    {
+      "id": "create-reply-to-with-unused-bits",
+      "rule": "C12",
+      "about": "43 characters that are not the one spelling of 32 bytes: the last character has unused bits set.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "inReplyTo": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezex",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.in-reply-to"
+      }
+    },
+    {
+      "id": "create-reply-to-a-number",
+      "rule": "C12",
+      "about": "Not a string.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "inReplyTo": 7,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.in-reply-to"
+      }
+    },
+    {
+      "id": "create-reply-to-an-act-digest-in-a-list",
+      "rule": "C12",
+      "about": "One digest, not a list.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "inReplyTo": [
+          "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew"
+        ],
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.in-reply-to"
+      }
+    },
+    {
+      "id": "create-reserved-claim-ascription",
+      "rule": "C3",
+      "about": "A name the SDK sets.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "ascription": {
+            "domain": "other.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-thread",
+      "rule": "C3",
+      "about": "A name the SDK sets.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "thread": "g7l1x65uXQ_klkmgycrfm5JUVSt-gJ1HcL8gAEoezew"
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-in-reply-to",
+      "rule": "C3",
+      "about": "A name the SDK sets.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "in_reply_to": "7po29Aj__KqiC6BEoSkoOAruJf1ZCD7pqZrX288Czkk"
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-mark",
+      "rule": "C3",
+      "about": "The mark belongs in the provider's token. In an act it could only mislead, so createAct refuses it: an SDK choice on the sender's side, stricter than the text, which lets an act carry it unread (section 3).",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "ascription_domain": "operator.example"
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-mark-that-is-a-number",
+      "rule": "C3",
+      "about": "The mark's name is refused whatever its value: here a number. An SDK that refused it only as a string would write it.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "ascription_domain": 7
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-with-token-without-mark",
+      "rule": "C11",
+      "about": "Every recipient refuses an act under a token with no mark (N18).",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "mark-absent",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-mark-true",
+      "rule": "C11",
+      "about": "The mark is not a string.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "mark-true",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-mark-null",
+      "rule": "C11",
+      "about": "The mark is not a string.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "mark-null",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-mark-a-list",
+      "rule": "C11",
+      "about": "The mark is not a string.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "mark-an-array-with-the-domain",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-with-token-mark-in-capitals",
+      "rule": "C11",
+      "about": "The mark is not in A.3's form, so no `ascription.domain` can equal it and be accepted.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "mark-other-letter-case",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "token.malformed"
+      }
+    },
+    {
+      "id": "create-lifetime-300-with-recipient-max-600",
+      "rule": "C13",
+      "about": "The second argument is not needed for 300 and does no harm.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "recipientMaxActLifetimeSeconds": 600,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "bundle_of": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-lifetime-301-with-recipient-max-600",
+      "rule": "C13",
+      "about": "More than 300 seconds takes the second, deliberate word.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 301,
+        "recipientMaxActLifetimeSeconds": 600,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "made": true
+      }
+    },
+    {
+      "id": "create-lifetime-600-with-recipient-max-600",
+      "rule": "C13",
+      "about": "At most what the recipient is said to allow.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 600,
+        "recipientMaxActLifetimeSeconds": 600,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "token_of": "valid-ed25519",
+        "proofs": [],
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000600,
+          "jti": "SYNTHETIC-7c1e",
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        }
+      }
+    },
+    {
+      "id": "create-lifetime-601-with-recipient-max-600",
+      "rule": "C13",
+      "about": "One second over what the recipient is said to allow.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 601,
+        "recipientMaxActLifetimeSeconds": 600,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "create-lifetime-300-with-recipient-max-100",
+      "rule": "C13",
+      "about": "With the second argument given, it is the limit, also below 300.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 300,
+        "recipientMaxActLifetimeSeconds": 100,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "create-lifetime-120-with-recipient-max-0",
+      "rule": "C13",
+      "about": "Not a whole number from 1.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 120,
+        "recipientMaxActLifetimeSeconds": 0,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "create-lifetime-120-with-recipient-max-a-string",
+      "rule": "C13",
+      "about": "Not a number.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 120,
+        "recipientMaxActLifetimeSeconds": "600",
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "create-lifetime-120-with-recipient-max-a-fraction",
+      "rule": "C13",
+      "about": "Not a whole number.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 120,
+        "recipientMaxActLifetimeSeconds": 600.5,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "create-lifetime-120-with-recipient-max-true",
+      "rule": "C13",
+      "about": "A boolean is not a number, in any language.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 120,
+        "recipientMaxActLifetimeSeconds": true,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "ascription-file-domain-is-its-own-provider",
+      "rule": "O7",
+      "about": "An entry without `provider` is written without it. The text is the reference's own.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "operator.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"operator.example\",\"types\":[{\"type\":\"aauth-1.0-draft-00\"}]}"
+      }
+    },
+    {
+      "id": "ascription-file-firm-on-a-platform",
+      "rule": "O7",
+      "about": "The text is the reference's own.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "provider": "operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"firm.example\",\"types\":[{\"type\":\"aauth-1.0-draft-00\",\"provider\":\"operator.example\"}]}"
+      }
+    },
+    {
+      "id": "ascription-file-members-in-another-order",
+      "rule": "O7",
+      "about": "`type` is written before `provider`, whatever the caller's order.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "provider": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"firm.example\",\"types\":[{\"type\":\"aauth-1.0-draft-00\",\"provider\":\"operator.example\"}]}"
+      }
+    },
+    {
+      "id": "ascription-file-explicit-provider-equal-to-the-domain",
+      "rule": "O7",
+      "about": "Written as given: a provider that is given is written, also where it is the domain itself.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "operator.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "provider": "operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"operator.example\",\"types\":[{\"type\":\"aauth-1.0-draft-00\",\"provider\":\"operator.example\"}]}"
+      }
+    },
+    {
+      "id": "ascription-file-two-providers",
+      "rule": "O7",
+      "about": "Entries are alternatives, written in the given order.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "provider": "operator.example"
+          },
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"firm.example\",\"types\":[{\"type\":\"aauth-1.0-draft-00\",\"provider\":\"operator.example\"},{\"type\":\"aauth-1.0-draft-00\"}]}"
+      }
+    },
+    {
+      "id": "ascription-file-no-types",
+      "rule": "O7",
+      "about": "An empty list is allowed: the file accepts none.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": []
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"firm.example\",\"types\":[]}"
+      }
+    },
+    {
+      "id": "ascription-file-local-label",
+      "rule": "O7",
+      "about": "A name that is never fetched is still in A.3's form; the function does not judge who can read the file.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "family.test",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"family.test\",\"types\":[{\"type\":\"aauth-1.0-draft-00\"}]}"
+      }
+    },
+    {
+      "id": "ascription-file-domain-in-capitals",
+      "rule": "O7",
+      "about": "Not in the form A.3 gives for a host.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "Firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.domain"
+      }
+    },
+    {
+      "id": "ascription-file-domain-with-scheme",
+      "rule": "O7",
+      "about": "A domain, not a URL.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "https://firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.domain"
+      }
+    },
+    {
+      "id": "ascription-file-domain-one-label",
+      "rule": "O7",
+      "about": "One label.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.domain"
+      }
+    },
+    {
+      "id": "ascription-file-domain-a-number",
+      "rule": "O7",
+      "about": "Not a string.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": 7,
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.domain"
+      }
+    },
+    {
+      "id": "ascription-file-types-an-object",
+      "rule": "O7",
+      "about": "A list.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": {
+          "type": "aauth-1.0-draft-00"
+        }
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-types-null",
+      "rule": "O7",
+      "about": "Never \"left out\".",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": null
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-entry-a-string",
+      "rule": "O7",
+      "about": "An entry is an object.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          "aauth-1.0-draft-00"
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-entry-without-type",
+      "rule": "O7",
+      "about": "Every entry names a type.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "provider": "operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-type-not-of-the-table",
+      "rule": "O7",
+      "about": "The function writes only types of A.5.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "made-up-type-1"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-type-a-number",
+      "rule": "O7",
+      "about": "Not a string.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": 7
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-provider-with-scheme",
+      "rule": "O7",
+      "about": "A bare domain.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "provider": "https://operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-provider-in-capitals",
+      "rule": "O7",
+      "about": "Not in the form A.3 gives for a host.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "provider": "Operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-provider-null",
+      "rule": "O7",
+      "about": "Left out or a string; a relying party never reads a malformed `provider` as absent (N19).",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "provider": null
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-entry-with-a-url",
+      "rule": "O7",
+      "about": "The file holds no path, URL or key.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "jwks_uri": "https://firm.example/keys.json"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "ascription-file-entry-with-a-key",
+      "rule": "O7",
+      "about": "The file holds no path, URL or key.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "jwk": {
+              "kty": "OKP"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "create-lifetime-reaching-2-to-the-53-minus-1",
+      "rule": "C13",
+      "about": "The largest exp there is: the clock plus the lifetime is exactly 2^53 - 1.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 9007197457740991,
+        "recipientMaxActLifetimeSeconds": 9007199254740991,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "token_of": "valid-ed25519",
+        "proofs": [],
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 9007199254740991,
+          "jti": "SYNTHETIC-7c1e",
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        }
+      }
+    },
+    {
+      "id": "create-lifetime-exp-past-2-to-the-53-minus-1",
+      "rule": "C13",
+      "about": "One second more: exp would be 2^53, which not every language writes exactly.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 9007197457740992,
+        "recipientMaxActLifetimeSeconds": 9007199254740991,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "create-lifetime-and-recipient-max-both-2-to-the-53-minus-1",
+      "rule": "C13",
+      "about": "Each argument is in its own range, and their exp is not.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          }
+        },
+        "lifetimeSeconds": 9007199254740991,
+        "recipientMaxActLifetimeSeconds": 9007199254740991,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "issue-token-exp-past-2-to-the-53-minus-1",
+      "rule": "O1",
+      "about": "The clock's reading plus the lifetime is 2^53: refused, as in createAct (C13).",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "operator.example",
+        "lifetimeSeconds": 86400,
+        "now": 9007199254654592,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.lifetime"
+      }
+    },
+    {
+      "id": "issue-token-ascription-domain-of-254-characters",
+      "rule": "O1",
+      "about": "A.3: a host is at most 253 characters.",
+      "call": "issueAgentToken",
+      "args": {
+        "signerKey": "providerEd",
+        "issuer": "https://operator.example",
+        "kid": "SYNTHETIC-op-key-1",
+        "agentKey": "agentEd",
+        "agentId": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+        "ascriptionDomain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "lifetimeSeconds": 86400,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-t1"
+      },
+      "expect": {
+        "error": "input.ascription-domain"
+      }
+    },
+    {
+      "id": "ascription-file-domain-of-254-characters",
+      "rule": "O7",
+      "about": "A.3: a host is at most 253 characters.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.domain"
+      }
+    },
+    {
+      "id": "ascription-file-domain-of-253-characters",
+      "rule": "O7",
+      "about": "253 characters are a domain.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "file_text": "{\"domain\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"types\":[{\"type\":\"aauth-1.0-draft-00\"}]}"
+      }
+    },
+    {
+      "id": "ascription-file-provider-of-254-characters",
+      "rule": "O7",
+      "about": "A.3: a host is at most 253 characters.",
+      "call": "makeAscriptionFile",
+      "args": {
+        "domain": "firm.example",
+        "types": [
+          {
+            "type": "aauth-1.0-draft-00",
+            "provider": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expect": {
+        "error": "input.types"
+      }
+    },
+    {
+      "id": "create-reserved-claim-aud",
+      "rule": "C3",
+      "about": "`aud` is a claim name of the specification: the SDK writes it, a caller's claims may not.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "aud": "https://other.example"
+        }
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-iat",
+      "rule": "C3",
+      "about": "`iat` is a claim name of the specification: the SDK writes it, a caller's claims may not.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "iat": 1797000000
+        }
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-exp",
+      "rule": "C3",
+      "about": "`exp` is a claim name of the specification: the SDK writes it, a caller's claims may not.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "exp": 1797000300
+        }
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-jti",
+      "rule": "C3",
+      "about": "`jti` is a claim name of the specification: the SDK writes it, a caller's claims may not.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "jti": "SYNTHETIC-other"
+        }
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-nonce",
+      "rule": "C3",
+      "about": "`nonce` is a claim name of the specification: the SDK writes it, a caller's claims may not.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "nonce": "SYNTHETIC-nonce-1"
+        }
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-proof-digests",
+      "rule": "C3",
+      "about": "`proof_digests` is a claim name of the specification: the SDK writes it, a caller's claims may not.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "proof_digests": []
+        }
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-reserved-claim-thread-with-a-value-of-no-form",
+      "rule": "C3",
+      "about": "A reserved name is refused whatever its value.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "thread": 7
+        }
+      },
+      "expect": {
+        "error": "input.reserved-claim"
+      }
+    },
+    {
+      "id": "create-claim-named-proofs",
+      "rule": "C3",
+      "about": "`proofs` is a wire name and not a claim of an act: an application may use it as a claim name. Both SDKs make the same bytes, and the other SDK verifies the bundle.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "proofs": [
+            "SYNTHETIC"
+          ]
+        }
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000300,
+          "jti": "SYNTHETIC-7c1e",
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "proofs": [
+            "SYNTHETIC"
+          ]
+        },
+        "token_of": "valid-ed25519",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-claim-named-agent-token",
+      "rule": "C3",
+      "about": "`agent_token` is a wire name and not a claim of an act: an application may use it as a claim name. Both SDKs make the same bytes, and the other SDK verifies the bundle.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "agent_token": "SYNTHETIC"
+        }
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000300,
+          "jti": "SYNTHETIC-7c1e",
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "agent_token": "SYNTHETIC"
+        },
+        "token_of": "valid-ed25519",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-claim-named-signed-act",
+      "rule": "C3",
+      "about": "`signed_act` is a wire name and not a claim of an act: an application may use it as a claim name. Both SDKs make the same bytes, and the other SDK verifies the bundle.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "signed_act": "SYNTHETIC"
+        }
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000300,
+          "jti": "SYNTHETIC-7c1e",
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "signed_act": "SYNTHETIC"
+        },
+        "token_of": "valid-ed25519",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-claim-named-ascription-act-jwt",
+      "rule": "C3",
+      "about": "`ascription-act+jwt` is a wire name and not a claim of an act: an application may use it as a claim name. Both SDKs make the same bytes, and the other SDK verifies the bundle.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "ascription-act+jwt": true
+        }
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000300,
+          "jti": "SYNTHETIC-7c1e",
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "ascription-act+jwt": true
+        },
+        "token_of": "valid-ed25519",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    },
+    {
+      "id": "create-claim-named-aauth-1.0-draft-00",
+      "rule": "C3",
+      "about": "`aauth-1.0-draft-00` is a wire name and not a claim of an act: an application may use it as a claim name. Both SDKs make the same bytes, and the other SDK verifies the bundle.",
+      "call": "createAct",
+      "args": {
+        "signerKey": "agentEd",
+        "agentToken_of": "valid-ed25519",
+        "aud": "https://data.example",
+        "lifetimeSeconds": 300,
+        "now": 1797000000,
+        "jti": "SYNTHETIC-7c1e",
+        "claims": {
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "aauth-1.0-draft-00": true
+        }
+      },
+      "expect": {
+        "act_header": {
+          "alg": "Ed25519",
+          "typ": "ascription-act+jwt"
+        },
+        "act_payload": {
+          "iss": "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "aud": "https://data.example",
+          "ascription": {
+            "domain": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          "iat": 1797000000,
+          "exp": 1797000300,
+          "jti": "SYNTHETIC-7c1e",
+          "request": {
+            "action": "summarize",
+            "content_sha256": "goPo3JUanXMSmfwn3NHrZJW_NrGJUjYuOdwT0S_HQL0"
+          },
+          "aauth-1.0-draft-00": true
+        },
+        "token_of": "valid-ed25519",
+        "proofs": []
+      },
+      "verify": {
+        "as": "valid-ed25519"
+      }
+    }
+  ]
+}

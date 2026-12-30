@@ -1,0 +1,237 @@
+{
+  "note": "The checks of `checkStore` (rules S4-S6, T11): what the function does to a caller's own replay-and-nonce store. SYNTHETIC strings only. Not part of the specification. These checks can show a fault. Passing them does not prove that a store is atomic across processes or machines, or that it keeps its entries after a restart.",
+  "notation": "<run> is `SYNTHETIC-`, then 16 base64url characters from the system's random source, made once per call of `checkStore`, then `-`. The replay key is five strings, passed unjoined: recipient, provider, type, agent identifier, `jti` (rule S2). [a | b | c] stands for the key whose first string is <run> followed by a, whose second is `p`, whose third is `t`, whose fourth is b alone and whose fifth is c alone; [a | p' | t' | b | c] writes all five, the first again after <run>. Only the first string carries <run>; so a `jti` of 128 bytes in a check is 128 bytes in the store, the most step 5 allows. A nonce written <run>N.n is <run> followed by those characters. `base` is the system's time in whole seconds when `checkStore` starts; if `setTime` is given, `checkStore` first calls `setTime`(base). `keepUntil` is base + 3600 unless a check says otherwise. A commit has no nonce unless the check says so. The checks run in this order, one after another. An answer that is not exactly the string \"committed\" or \"present\", or a store that throws or raises, fails the check in which it happens.",
+  "separators": [
+    "",
+    ":",
+    "|",
+    "/",
+    ",",
+    " ",
+    "\n",
+    "\t"
+  ],
+  "checks": [
+    {
+      "id": "store.new-key",
+      "needs": [],
+      "steps": "Commit [1 | i | j]: \"committed\"."
+    },
+    {
+      "id": "store.same-key",
+      "needs": [],
+      "steps": "Commit [2 | i | j]: \"committed\". Commit it again: \"present\"."
+    },
+    {
+      "id": "store.each-part-counts",
+      "needs": [],
+      "steps": "Commit [4 | i | j], then [4x | i | j], [4 | px | t | i | j], [4 | p | tx | i | j], [4 | ix | j] and [4 | i | jx]: each \"committed\"."
+    },
+    {
+      "id": "store.parts-not-joined",
+      "needs": [],
+      "steps": "For each separator s of `separators`, numbered n from 0, and with <k> standing for 5.n: commit [<k>.1.a + s + b | c | d | e | f] and [<k>.1.a | b + s + c | d | e | f]; [<k>.2.a | b + s + c | d | e | f] and [<k>.2.a | b | c + s + d | e | f]; [<k>.3.a | b | c + s + d | e | f] and [<k>.3.a | b | c | d + s + e | f]; [<k>.4.a | b | c | d + s + e | f] and [<k>.4.a | b | c | d | e + s + f]: each of the eight \"committed\". Every key here is written with all five strings. Written out for n = 1, s = `:`, the first two: the strings <run>5.1.1.a:b, c, d, e, f and then <run>5.1.1.a, b:c, d, e, f. A store that joins the five strings with s takes the second of a pair for the first."
+    },
+    {
+      "id": "store.exact-strings",
+      "needs": [],
+      "steps": "Commit, each \"committed\": [6 | i | Aa] and [6 | i | aa] (letter case); [6 | i | \\u00e9] and [6 | i | e\\u0301] (the same letter in two Unicode forms); [6 | i | s] and [6 | i | s followed by one space]."
+    },
+    {
+      "id": "store.long-strings",
+      "needs": [],
+      "steps": "With J = 127 letters `j` and I = 300 letters `i`: commit [7 | i | J0] and [7 | i | J1]: each \"committed\"; [7 | i | J0] again: \"present\". Commit [7 | I0 | j] and [7 | I1 | j]: each \"committed\"."
+    },
+    {
+      "id": "store.any-jti",
+      "needs": [],
+      "steps": "A `jti` is any string of 1 to 128 bytes. Commit [8 | i | a, U+0000, b]: \"committed\"; again: \"present\". Commit [8 | i | 32 times U+1F600]: \"committed\"; again: \"present\". A store that refuses such a string fails closed, which is safe, but it locks out every sender whose `jti` has one."
+    },
+    {
+      "id": "store.at-once",
+      "needs": [],
+      "steps": "Start 32 commits of [9 | i | j] together and wait for all: exactly one \"committed\", 31 \"present\"."
+    },
+    {
+      "id": "store.nonce-unknown",
+      "needs": [],
+      "steps": "`nonceIsLive`(<run>10.n) is false. Commit [10 | i | j] with that nonce: \"present\". Commit [10 | i | j] without a nonce: \"committed\", since the refused commit changed nothing."
+    },
+    {
+      "id": "store.nonce-consumed",
+      "needs": [
+        "addNonce"
+      ],
+      "steps": "`addNonce`(<run>11.n); `nonceIsLive` of it is true. Commit [11.a | i | j] with it: \"committed\"; `nonceIsLive` is now false. Commit [11.b | i | j] with it: \"present\". Commit [11.b | i | j] without a nonce: \"committed\"."
+    },
+    {
+      "id": "store.replay-leaves-nonce",
+      "needs": [
+        "addNonce"
+      ],
+      "steps": "Commit [12 | i | j]: \"committed\". `addNonce`(<run>12.n). Commit [12 | i | j] with that nonce: \"present\"; `nonceIsLive` of it is still true."
+    },
+    {
+      "id": "store.nonce-at-once",
+      "needs": [
+        "addNonce"
+      ],
+      "steps": "`addNonce`(<run>13.n). Start together 32 commits, [13.k | i | j] for k from 0 to 31, each with that nonce: exactly one \"committed\", 31 \"present\"."
+    },
+    {
+      "id": "store.kept-until",
+      "needs": [
+        "setTime"
+      ],
+      "steps": "Commit [14 | i | j] with `keepUntil` = base + 100: \"committed\". `setTime`(base + 99). Commit it again: \"present\". `setTime`(base). Nothing is checked after `keepUntil`: a store may keep an entry longer."
+    }
+  ],
+  "stores_note": "Faulty stores for rule T11. Each SDK builds them in its tests as changes to its own one-process store, runs `checkStore` on each with `addNonce` and `setTime` given (unless the entry says otherwise), and reports { \"failed\": [...], \"skipped\": [...] } under `store` in its results file, ids in the order of `checks`.",
+  "stores": [
+    {
+      "id": "good",
+      "does": "The SDK's own one-process store.",
+      "expect": {
+        "failed": [],
+        "skipped": []
+      }
+    },
+    {
+      "id": "good-without-helpers",
+      "does": "The same store, with neither `addNonce` nor `setTime` given.",
+      "expect": {
+        "failed": [],
+        "skipped": [
+          "store.nonce-consumed",
+          "store.replay-leaves-nonce",
+          "store.nonce-at-once",
+          "store.kept-until"
+        ]
+      }
+    },
+    {
+      "id": "joins-with-a-colon",
+      "does": "Keeps one string per entry: the five strings joined with `:`.",
+      "expect": {
+        "failed": [
+          "store.parts-not-joined"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "lowercases",
+      "does": "Lowercases each of the five strings before it looks up or records.",
+      "expect": {
+        "failed": [
+          "store.exact-strings"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "keeps-64-characters",
+      "does": "Cuts each of the five strings to its first 64 characters before it looks up or records. (The test strings that are longer are ASCII.)",
+      "expect": {
+        "failed": [
+          "store.long-strings"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "reads-then-writes",
+      "does": "`commit` first reads whether the key is present and the nonce live, then pauses until every commit that was started together with it has read too, then records, consumes and answers from what it read.",
+      "expect": {
+        "failed": [
+          "store.at-once",
+          "store.nonce-at-once"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "records-before-the-nonce",
+      "does": "`commit` records an absent key first and only then looks at the nonce: with a nonce that is not live it answers \"present\" and leaves the key recorded.",
+      "expect": {
+        "failed": [
+          "store.nonce-unknown",
+          "store.nonce-consumed"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "replay-consumes-the-nonce",
+      "does": "`commit` with a live nonce consumes it first and only then looks at the key: for a key that is present it answers \"present\" and the nonce is gone.",
+      "expect": {
+        "failed": [
+          "store.replay-leaves-nonce"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "forgets-early",
+      "does": "Drops an entry once its clock reaches `keepUntil` minus 50.",
+      "expect": {
+        "failed": [
+          "store.kept-until"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "answers-true-and-false",
+      "does": "`commit` answers true for \"committed\" and false for \"present\".",
+      "expect": {
+        "failed": [
+          "store.new-key",
+          "store.same-key",
+          "store.each-part-counts",
+          "store.parts-not-joined",
+          "store.exact-strings",
+          "store.long-strings",
+          "store.any-jti",
+          "store.at-once",
+          "store.nonce-unknown",
+          "store.nonce-consumed",
+          "store.replay-leaves-nonce",
+          "store.nonce-at-once",
+          "store.kept-until"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "ignores-the-provider",
+      "does": "Leaves the second of the five strings, the provider, out of what it looks up and records.",
+      "expect": {
+        "failed": [
+          "store.each-part-counts"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "ignores-the-type",
+      "does": "Leaves the third of the five strings, the type, out of what it looks up and records.",
+      "expect": {
+        "failed": [
+          "store.each-part-counts"
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "joins-the-last-two-with-a-colon",
+      "does": "Keeps four strings per entry: the first three as they are, and the last two joined with `:`.",
+      "expect": {
+        "failed": [
+          "store.parts-not-joined"
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

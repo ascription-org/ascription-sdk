@@ -1,0 +1,41 @@
+{
+  "note": "The reference vectors are read in place, by path and sha256. They are never copied or changed here. SYNTHETIC; not known-answer tests. The paths are relative to this repository's root: the repository ascription-org/ascription-spec is expected beside it, in a folder named `ascription-spec`, at the commit named here.",
+  "reference": {
+    "repository": "https://github.com/ascription-org/ascription-spec",
+    "commit": "4cdea04e984c49ca8addf19a7086adbf60726d9d",
+    "specification": "3.7.0. SPEC.md in that repository has sha256 96ef19dece568f7507c3c48ae0e06bc4e1756dceb87c9abfd8eed4d7b9e5443c. The vector files name the text by another sum, f0008d57294f6bf8…: that is the authors' working text, of which SPEC.md is the same text without its internal notes; the rules are the same."
+  },
+  "files": {
+    "check": {
+      "path": "../ascription-spec/vectors/attribution-check.json",
+      "sha256": "d88dd43a3fe9118606a3cdccfff76af9212f88f1bc357f85c30a632d6ee53ddb",
+      "use": "494 cases: 432 compared; 62 need a fetched or cached document, so their verdict is not compared and each must be invalid here (rule T16)"
+    },
+    "key_sets": {
+      "path": "../ascription-spec/vectors/key-set-reading.json",
+      "sha256": "a46c7c9cb1807a68643e8dc11ebe6675940ffdbad457dbfb5c97a90a10e001d5",
+      "use": "the 21 pinned lists are compared; the 47 key sets as text belong to fetching and are skipped in v1"
+    },
+    "addresses": {
+      "path": "../ascription-spec/vectors/refused-addresses.json",
+      "sha256": "c5c0220c1ea27621defb2480800a91e8fe4e138e1855607e33dde46e4e30250e",
+      "use": "skipped in v1: 195 addresses, they belong to fetching"
+    }
+  },
+  "outside_conformance": [
+    "valid-slh-dsa-sha2-128s-act-opt-in",
+    "valid-slh-dsa-shake-128s-act-opt-in",
+    "valid-slh-dsa-act-and-token-opt-in"
+  ],
+  "needs_documents": {
+    "rule": "T16",
+    "test": "expect.fetches is not empty, or cachedDocuments is not empty",
+    "count": 62,
+    "valid_in_the_reference": 20
+  },
+  "skipped_in_v1": {
+    "check cases that need a fetched or cached document": 62,
+    "key sets as text": 47,
+    "addresses": 195
+  }
+}

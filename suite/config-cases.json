@@ -1,0 +1,1806 @@
+{
+  "note": "Configuration errors (rules R7, P1-P5, K1, K2, W1-W3). SYNTHETIC. Each case builds a verifier and reports the error code, or that it was built. Reported under `config`: { \"<id>\": { \"error\": \"<code>\" } | { \"ok\": true } }.",
+  "how": "`options` is written with the TypeScript names; Python uses the same names in snake_case. `recipient`: an object becomes the SDK's recipient (in Python `Recipient(**members)`, and an error it raises is the case's error); any other JSON value is passed as it is. `policy`: the same, with `Policy`; a case without `policy` leaves it out. `{ \"$number\": \"NaN\" | \"Infinity\" }` stands for that number. `pins` is given to `pinnedKeys` (default: an empty object), whose result is `keys`; `keys: \"not-from-pinnedKeys\"` passes a plain empty object as `keys` instead. `ascriptionPins` is given to `pinnedAscriptions` (default: an empty object), whose result is `ascriptions`; `ascriptions: \"not-from-pinnedAscriptions\"` passes a plain empty object as `ascriptions` instead. `store`: default the in-memory store; `\"without-commit\"` is an object with `nonceIsLive` only; `\"a-string\"` is the string `store`. `proofEvaluators`: `\"a-function\"` is one function in place of a list; a list is passed as it is. `now`: passed as it is. No verify call is made.",
+  "not_shared": "A required argument that is left out, and an unknown option, are answered by each language in its own way (rule G8): no case here.",
+  "cases": [
+    {
+      "id": "config-control",
+      "about": "A recipient with an origin, no pinned key, the in-memory store.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-recipient-empty",
+      "about": "Neither an agent identifier nor an origin.",
+      "options": {
+        "recipient": {}
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-a-string",
+      "about": "The recipient is not an object of the SDK's kind.",
+      "options": {
+        "recipient": "https://data.example"
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-agent-id-malformed",
+      "about": "No aauth: scheme.",
+      "options": {
+        "recipient": {
+          "agentId": "agent@data.example"
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-agent-id-a-number",
+      "about": "Not a string.",
+      "options": {
+        "recipient": {
+          "agentId": 5
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-agent-id",
+      "about": "An agent identifier alone is enough.",
+      "options": {
+        "recipient": {
+          "agentId": "aauth:abc@data.example"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-recipient-origin-trailing-slash",
+      "about": "SP11: an origin has no path.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example/"
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-origin-default-port",
+      "about": "SP11: the default port is not written.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example:443"
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-origin-other-port",
+      "about": "SP11: another port is part of the origin.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example:8443"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-recipient-origin-uppercase",
+      "about": "SP11: lower case only.",
+      "options": {
+        "recipient": {
+          "origin": "https://Data.example"
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-origin-http",
+      "about": "SP11: https only.",
+      "options": {
+        "recipient": {
+          "origin": "http://data.example"
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-groups-a-string",
+      "about": "groupIds is a list.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example",
+          "groupIds": "https://data.example/g"
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-group-a-number",
+      "about": "Each group identifier is a string.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example",
+          "groupIds": [
+            5
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.recipient"
+      }
+    },
+    {
+      "id": "config-recipient-group-in-another-form",
+      "about": "P4: a group identifier in another form is not an error; it is not counted.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example",
+          "groupIds": [
+            "not a group"
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-keys-not-from-pinned-keys",
+      "about": "K1: keys come from pinnedKeys only; a plain object is refused.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "keys": "not-from-pinnedKeys"
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-a-list",
+      "about": "Not a mapping from issuer to a list.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": [
+          1
+        ]
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-issuer-with-one-key-not-in-a-list",
+      "about": "An issuer's keys are a list.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": {
+            "kty": "OKP"
+          }
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-issuer-with-a-string",
+      "about": "A string is not a list of keys.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": "abc"
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-entry-a-number",
+      "about": "An entry is an object.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            5
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-empty",
+      "about": "No pinned key at all is allowed: no provider's token can pass.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {}
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-store-without-commit",
+      "about": "A store has both operations.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "store": "without-commit"
+      },
+      "expect": {
+        "error": "config.store"
+      }
+    },
+    {
+      "id": "config-store-a-string",
+      "about": "A string is not a store.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "store": "a-string"
+      },
+      "expect": {
+        "error": "config.store"
+      }
+    },
+    {
+      "id": "config-evaluators-one-function",
+      "about": "proofEvaluators is a list.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "proofEvaluators": "a-function"
+      },
+      "expect": {
+        "error": "config.evaluators"
+      }
+    },
+    {
+      "id": "config-evaluators-a-number-inside",
+      "about": "Each evaluator is callable.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "proofEvaluators": [
+          5
+        ]
+      },
+      "expect": {
+        "error": "config.evaluators"
+      }
+    },
+    {
+      "id": "config-now-a-number",
+      "about": "C10: a `now` that is not a function is wrong use.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "now": 5
+      },
+      "expect": {
+        "error": "config.options"
+      }
+    },
+    {
+      "id": "config-policy-null",
+      "about": "P5: a policy given as nothing is not a policy left out.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": null
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-a-list",
+      "about": "A policy is an object of the SDK's kind.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": []
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-skew-null",
+      "about": "P5: a setting given as nothing.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": null
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-skew-a-string",
+      "about": "Not a number.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": "60"
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-skew-negative",
+      "about": "Below zero.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": -1
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-skew-true",
+      "about": "A boolean is not a number.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": true
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-skew-not-a-number",
+      "about": "NaN.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": {
+            "$number": "NaN"
+          }
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-skew-infinite",
+      "about": "Not finite.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": {
+            "$number": "Infinity"
+          }
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-skew-zero",
+      "about": "No skew at all is allowed.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": 0
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-skew-a-fraction",
+      "about": "A fraction of a second is allowed.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "skewSeconds": 0.5
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-max-proofs-a-string",
+      "about": "Not a number.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "maxProofs": "32"
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-max-proofs-zero",
+      "about": "A bound of no proofs is allowed.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "maxProofs": 0
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-max-bundle-bytes-negative",
+      "about": "Below zero.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "maxBundleBytes": -1
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-max-act-lifetime-a-string",
+      "about": "Not a number.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "maxActLifetimeSeconds": "300"
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-max-token-lifetime-null",
+      "about": "P5.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "maxTokenLifetimeSeconds": null
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-require-nonce-null",
+      "about": "P5: requireNonce is true or false, nothing else.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "requireNonce": null
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-require-nonce-a-string",
+      "about": "P5: requireNonce is true or false, nothing else.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "requireNonce": "true"
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-require-nonce-1",
+      "about": "P5: requireNonce is true or false, nothing else.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "requireNonce": 1
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-null",
+      "about": "P5.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": null
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-a-string",
+      "about": "One name is still a list of entries.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": "operator.example"
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-a-number-inside",
+      "about": "Each entry is an object.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            5
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-empty",
+      "about": "P2: an empty list accepts none; it is not an error.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": []
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-act-algs-eddsa",
+      "about": "P3: not a row of Appendix B.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "actAlgs": [
+            "EdDSA"
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.alg-not-implemented"
+      }
+    },
+    {
+      "id": "config-policy-act-algs-none",
+      "about": "P3.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "actAlgs": [
+            "none"
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.alg-not-implemented"
+      }
+    },
+    {
+      "id": "config-policy-act-algs-slh-dsa",
+      "about": "P3: no code for SLH-DSA.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "actAlgs": [
+            "SLH-DSA-SHA2-128s"
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.alg-not-implemented"
+      }
+    },
+    {
+      "id": "config-policy-act-algs-a-string",
+      "about": "One algorithm is still a list.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "actAlgs": "Ed25519"
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-act-algs-a-number-inside",
+      "about": "Each name is a string.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "actAlgs": [
+            5
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-act-algs-null",
+      "about": "P5.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "actAlgs": null
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-act-algs-empty",
+      "about": "An empty list accepts no algorithm; it is not an error.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "actAlgs": []
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-token-algs-eddsa",
+      "about": "P3, for the token.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "tokenAlgs": [
+            "EdDSA"
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.alg-not-implemented"
+      }
+    },
+    {
+      "id": "config-pins-key-x-with-unused-bits",
+      "about": "A.2: a member its row reads is not the one spelling of its bytes.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB5",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-unselected-key-x-with-unused-bits",
+      "about": "The same in a key beside a good one: every pinned key with a row's alg is checked, selected or not.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            },
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln61",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-unselected"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-key-x-padded",
+      "about": "Padding is not the one spelling.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4=",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-key-x-with-a-character-outside-the-alphabet",
+      "about": "`+` belongs to another alphabet.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "+ckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-es256-key-y-with-unused-bits",
+      "about": "ES256 reads x and y.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "q7U0H8QV9WmVZKyktGb74_Ga-98H8xGbWSSjvFcur24",
+              "y": "0kQu-lTxwoWuJ1TnBy56XMjDBzKGghtDTF0O65XwypV",
+              "alg": "ES256",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-ml-dsa-key-pub-with-unused-bits",
+      "about": "ML-DSA reads pub. `QR` is `QQ` with unused bits set; no ML-DSA code is needed to see it.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "AKP",
+              "alg": "ML-DSA-44",
+              "pub": "QR",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.keys"
+      }
+    },
+    {
+      "id": "config-pins-key-without-alg-x-with-unused-bits",
+      "about": "A pinned key without alg is never selected, and is not an error for its spelling.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB5",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-key-with-an-unknown-alg-x-with-unused-bits",
+      "about": "A pinned key with an alg that is no Appendix B row is never selected, and is not an error for its spelling.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB5",
+              "alg": "FUTURE-1",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-ed25519-key-y-with-unused-bits",
+      "about": "Ed25519's row reads x only: another member is not judged.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1",
+              "y": "0kQu-lTxwoWuJ1TnBy56XMjDBzKGghtDTF0O65XwypV"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-key-without-x",
+      "about": "Only a string that is not the one spelling is an error when pinned. This key fails when a token selects it (sdk-provider-key-without-x).",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-key-x-a-number",
+      "about": "Not a string: no spelling to judge. It fails when a token selects it.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": 7,
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-key-x-of-31-bytes",
+      "about": "The one spelling of 31 bytes. It fails when a token selects it.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBA",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-key-x-empty",
+      "about": "The empty string is the one spelling of no bytes. It fails when a token selects it (sdk-provider-key-x-empty).",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-ed25519-alg-on-an-ec-key-y-with-unused-bits",
+      "about": "The row is chosen by alg alone: with alg Ed25519 only x is read, whatever kty says. Such a key fails when a token selects it.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "q7U0H8QV9WmVZKyktGb74_Ga-98H8xGbWSSjvFcur24",
+              "y": "0kQu-lTxwoWuJ1TnBy56XMjDBzKGghtDTF0O65XwypV",
+              "alg": "Ed25519",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-pins-ml-dsa-key-pub-of-one-byte",
+      "about": "The one spelling of one byte: the wrong length is found when a token selects the key.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "pins": {
+          "https://operator.example": [
+            {
+              "kty": "AKP",
+              "alg": "ML-DSA-44",
+              "pub": "QQ",
+              "kid": "SYNTHETIC-op-key-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-accept-an-object",
+      "about": "A list of entries, not one entry.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": {
+            "provider": "operator.example"
+          }
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-entry-a-string",
+      "about": "An entry is an object.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            "operator.example"
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-entry-null",
+      "about": "An entry is an object.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            null
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-provider-a-number",
+      "about": "A name is a string.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {
+              "provider": 7
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-ascription-null",
+      "about": "A name is left out or is a string (P5).",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {
+              "ascription": null,
+              "provider": "operator.example"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-type-a-list",
+      "about": "A name is a string.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {
+              "type": [
+                "aauth-1.0-draft-00"
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-entry-with-an-unknown-member",
+      "about": "G8: a misspelt name must not widen an entry in silence.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {
+              "providers": "operator.example"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.policy"
+      }
+    },
+    {
+      "id": "config-policy-accept-entry-names-nothing",
+      "about": "P2: no error; it accepts every act.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {}
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-accept-type-alone",
+      "about": "P2.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-accept-provider-with-scheme",
+      "about": "P2: a name's form is not judged; this one never matches.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {
+              "provider": "https://operator.example"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-policy-accept-type-not-implemented",
+      "about": "P2: no error; it never matches.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "policy": {
+          "accept": [
+            {
+              "type": "made-up-type-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-ascriptions-not-from-pinned-ascriptions",
+      "about": "W1.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptions": "not-from-pinnedAscriptions"
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-empty",
+      "about": "No ascription pin at all is allowed: no act can pass.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {}
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-ascriptions-one-pair",
+      "about": "Control.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-ascriptions-domain-with-no-pairs",
+      "about": "W2: allowed; the domain accepts no provider.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": []
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-ascriptions-local-label",
+      "about": "A name that is never fetched is in A.3's form; a pin is the only way to use it.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "family.test": [
+            {
+              "provider": "family.test",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-ascriptions-type-not-implemented",
+      "about": "W3: no error; it never matches.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "operator.example",
+              "type": "made-up-type-1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-ascriptions-a-list",
+      "about": "A mapping from domain to pairs.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": [
+          {
+            "domain": "firm.example",
+            "provider": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-domain-in-capitals",
+      "about": "W3: the domain has the form A.3 gives for a host.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "Firm.example": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-domain-with-scheme",
+      "about": "A bare domain.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "https://firm.example": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-domain-one-label",
+      "about": "One label is not a domain name.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-domain-trailing-dot",
+      "about": "No trailing dot.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example.": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-pairs-not-a-list",
+      "about": "One pair is still a list.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": {
+            "provider": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-pair-a-string",
+      "about": "A pair is an object.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            "operator.example"
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-pair-without-provider",
+      "about": "W3: `provider` is required in a pin, also where it is the domain itself; the file's default is not a pin's.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-provider-null",
+      "about": "Never \"left out\".",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": null,
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-provider-with-scheme",
+      "about": "A bare domain: the issuer string is the key pin's form, not this one's.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "https://operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-provider-in-capitals",
+      "about": "W3.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "Operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-pair-without-type",
+      "about": "Every pair names a type.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "operator.example"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-type-a-number",
+      "about": "A type is a string.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "operator.example",
+              "type": 7
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-pair-with-an-unknown-member",
+      "about": "G8.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00",
+              "keys": []
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-domain-of-254-characters",
+      "about": "A.3: a host is at most 253 characters.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-domain-of-253-characters",
+      "about": "253 characters are a domain.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "provider": "operator.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "config-ascriptions-provider-of-254-characters",
+      "about": "A.3: a host is at most 253 characters.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    },
+    {
+      "id": "config-ascriptions-provider-label-of-64-characters",
+      "about": "A.3: a label is at most 63 characters.",
+      "options": {
+        "recipient": {
+          "origin": "https://data.example"
+        },
+        "ascriptionPins": {
+          "firm.example": [
+            {
+              "provider": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+              "type": "aauth-1.0-draft-00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "error": "config.ascriptions"
+      }
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+# Stages one version of @ascription/sdk on npm. Started by hand only; waits for an approval in the environment `npm`;
+# uses npm trusted publishing, so no token is stored anywhere. A staged version is not public until a maintainer
+# approves it on npm with a second factor.
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The exact version to stage, as in typescript/package.json"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      WANTED_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: ascription-sdk, persist-credentials: false }
+      - id: reference
+        run: python3 -I -c "import json; print('commit=' + json.load(open('ascription-sdk/suite/manifest.json'))['reference']['commit'])" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: ascription-org/ascription-spec, ref: "${{ steps.reference.outputs.commit }}", path: ascription-spec, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "26.13.1" }
+      - name: Gates
+        working-directory: ascription-sdk/typescript
+        run: |
+          npm ci --ignore-scripts
+          npm run gates
+      - name: Pack and check the package file
+        working-directory: ascription-sdk/typescript
+        run: |
+          npm run build
+          npm pack --json --ignore-scripts > ../../pack.json
+          python3 -I ../.github/check_package.py ../../pack.json "$WANTED_VERSION"
+      - name: Stage that file
+        working-directory: ascription-sdk/typescript
+        run: npm stage publish "./$(python3 -I -c "import json; print(json.load(open('../../pack.json'))[0]['filename'])")" --access public --tag draft

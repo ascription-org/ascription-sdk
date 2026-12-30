@@ -1,0 +1,6349 @@
+{
+  "note": "Cases of the SDK suite's own. SYNTHETIC. They are NOT reference vectors and not part of the specification: each tests a shared SDK rule that differs from, or goes beyond, what the reference vectors show. No bundle is stored here; each SDK's tests build it from a reference case by the recipe.",
+  "recipe": "Take the bundle of the reference case named by `base`, with its `now`, `relyingParty`, `policy`, `pinnedKeys` and `ascriptionPins`. The case's `documents` and `cachedDocuments` are not used: nothing is fetched. Decode the payload of the JWS named by `resign` (`token` or `act`). Apply, in this order, whichever the case has: `remove` (drop these members), `set` (replace the value of a member that exists, in its place), `append` (add these members after the last). Write the payload as rule C5 says. Keep the header segment's bytes. If the case has `header`, the header of the JWS named by `resign` is decoded too, the members of `header.append` are added after its last, and it is written as rule C5 says before signing; a case without `header` keeps the header segment's bytes. Sign `header.payload` with the Ed25519 key whose seed is the SHA-256 of the label `keys.labels[key]` in the reference vector file, and put the new JWS in the bundle. Synthetic, published keys: never use. A case without `resign` keeps both JWS as they are. If the case has `proofs`, set the bundle's proofs member to that list of strings and write the bundle as rule C5 says; `{ \"letters\": N }` in the list stands for a string of N letters `a`, and `{ \"count\": N }` in place of the list stands for the N strings `SYNTHETIC-proof-1` to `SYNTHETIC-proof-N`. None of these proofs is listed in the act or is in any format the test's own evaluator knows, so none counts unless the case has `evaluators`. If the case has `policy`, it replaces the base case's policy. If the case has `relyingParty`, `pinnedKeys` or `ascriptionPins`, each replaces the base case's. If the case has `clock`, the verifier's `now` is a function that does this in place of giving the base case's `now`: `\"fails\"` throws or raises; `{ \"answers\": X }` returns the JSON value X. If the case has `store`, the store is the test's ordinary one (with the base case's issued nonces), except that the operation named (`nonceIsLive`, `commit`) does what the case says, in the same two forms, and changes nothing. If the case has `evaluators`, they replace the test's own evaluator, in the given order; each is `\"fails\"`, `{ \"answers\": X }` (null is the evaluator's \"not my format\") or `{ \"facts\": {...} }`, which answers with those facts for every proof it is offered (names as in rule E2, snake_case in Python); in a fact, the strings `$agent`, `$provider`, `$type`, `$ascription`, `$actDigest` and `$actKey` stand for the context's values, and `$actKeyReordered` for the act key with its members in the order `kid` (value `extra`), `alg`, `x`, `crv`, `kty`. `$actKeyReordered` is defined for an Ed25519 act key only, and is built only where a fact uses it. If the case has `r`, then after everything else the first 32 bytes of the signature of the JWS named by `r.of` (`act` or `token`) are replaced by the bytes that `r.hex` writes in hexadecimal; nothing is signed again. A result for a valid case has `tier` and `record` as always, and `notes`: the number of notes. If the case's `expect` has `replayKey`, the result also has `replayKey`: the five strings that the one call of `commit` was given as its replay key, as a list in their order. If the case's `expect` has `calls`, the result also has `calls`: how often the verifier called `nonceIsLive` and `commit` during this one check.",
+  "cases": [
+    {
+      "id": "sdk-token-nbf-before-now",
+      "rule": "SP4",
+      "about": "The agent token has an nbf in the past.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "nbf": 1797000000
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-token-nbf-exactly-now-plus-skew",
+      "rule": "SP4",
+      "about": "nbf equals now plus the default skew of 60 s: at most, so accepted.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "nbf": 1797000160
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-token-nbf-one-second-past-skew",
+      "rule": "SP4",
+      "about": "The token is not valid yet.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "nbf": 1797000161
+      },
+      "expect": {
+        "valid": false,
+        "step": 2
+      }
+    },
+    {
+      "id": "sdk-token-nbf-is-a-string",
+      "rule": "SP4",
+      "about": "nbf must be a number.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "nbf": "1797000000"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2
+      }
+    },
+    {
+      "id": "sdk-token-nbf-is-true",
+      "rule": "SP4",
+      "about": "A boolean is not a number, in any language.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "nbf": true
+      },
+      "expect": {
+        "valid": false,
+        "step": 2
+      }
+    },
+    {
+      "id": "sdk-act-nbf-in-the-future-is-not-checked",
+      "rule": "SP4",
+      "about": "In an act, nbf is an application claim: step 5 lists the act's checks and nbf is not among them.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "append": {
+        "nbf": 1797009999
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-bundle-at-the-policy-bound",
+      "rule": "V6",
+      "about": "The bundle of valid-ed25519 is 1190 bytes: a bundle at the bound is not beyond it.",
+      "base": "valid-ed25519",
+      "policy": {
+        "maxBundleBytes": 1190
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-bundle-one-byte-over-the-policy-bound",
+      "rule": "V6",
+      "about": "One byte beyond the bound.",
+      "base": "valid-ed25519",
+      "policy": {
+        "maxBundleBytes": 1189
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.bundle-size"
+      }
+    },
+    {
+      "id": "sdk-bundle-size-is-bytes-not-characters",
+      "rule": "V6",
+      "about": "This bundle is 1215 characters and 1216 bytes: the bound counts bytes.",
+      "base": "valid-ed25519",
+      "proofs": [
+        "SYNTHETIC-é"
+      ],
+      "policy": {
+        "maxBundleBytes": 1215
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.bundle-size"
+      }
+    },
+    {
+      "id": "sdk-bundle-size-in-bytes-fits",
+      "rule": "V6",
+      "about": "The same bundle under a bound of 1216.",
+      "base": "valid-ed25519",
+      "proofs": [
+        "SYNTHETIC-é"
+      ],
+      "policy": {
+        "maxBundleBytes": 1216
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-bundle-exactly-262144-bytes",
+      "rule": "V6",
+      "about": "The default bound, reached with one long proof that no evaluator knows.",
+      "base": "valid-ed25519",
+      "proofs": [
+        {
+          "letters": 260940
+        }
+      ],
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-bundle-262145-bytes",
+      "rule": "V6",
+      "about": "One byte over the default bound.",
+      "base": "valid-ed25519",
+      "proofs": [
+        {
+          "letters": 260941
+        }
+      ],
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.bundle-size"
+      }
+    },
+    {
+      "id": "sdk-32-proofs",
+      "rule": "V6",
+      "about": "The default bound on proofs.",
+      "base": "valid-ed25519",
+      "proofs": {
+        "count": 32
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-33-proofs",
+      "rule": "V6",
+      "about": "One proof over the default bound.",
+      "base": "valid-ed25519",
+      "proofs": {
+        "count": 33
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.proofs-count"
+      }
+    },
+    {
+      "id": "sdk-proofs-over-the-policy-bound",
+      "rule": "V6",
+      "about": "Two proofs under a bound of one.",
+      "base": "valid-ed25519",
+      "proofs": {
+        "count": 2
+      },
+      "policy": {
+        "maxProofs": 1
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.proofs-count"
+      }
+    },
+    {
+      "id": "sdk-token-cnf-es256-key-off-the-curve",
+      "rule": "K7",
+      "about": "The agent's key is the vectors' ES256 agent key with y + 1: not a point of P-256 (checked with integers). The reference vectors have no such case.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "cnf": {
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "if6RS6-x685NGhN6xAAYzWEE1FCqCerwl9eD_Qon4Lw",
+            "y": "l7WuZzAFnFYU-D5OA2JaV8xvtwK1nmCX3uWdLX4FaAY",
+            "alg": "ES256"
+          }
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.cnf-key"
+      }
+    },
+    {
+      "id": "sdk-token-cnf-ed25519-point-does-not-decode",
+      "rule": "K8",
+      "about": "The agent's key is y = 2, for which the curve has no x (RFC 8032 section 5.1.3): not a key, refused where it is read.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "cnf": {
+          "jwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "alg": "Ed25519"
+          }
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.cnf-key"
+      }
+    },
+    {
+      "id": "sdk-token-without-sub",
+      "rule": "R5",
+      "about": "A.3 does not list sub; step 3 is where it is first used, so a token without it fails there.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "remove": [
+        "sub"
+      ],
+      "expect": {
+        "valid": false,
+        "step": 3,
+        "reason": "step3.iss-sub"
+      }
+    },
+    {
+      "id": "sdk-token-cnf-private-and-no-alg",
+      "rule": "R6",
+      "about": "The agent's key has a private member and no alg: the private member is reported, since it is checked first.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "cnf": {
+          "jwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln60",
+            "d": "AA"
+          }
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.cnf-private"
+      }
+    },
+    {
+      "id": "sdk-order-token-signature-and-aud",
+      "rule": "V9",
+      "about": "The token is signed by another key and the act is addressed elsewhere: the audience is checked before any key is used.",
+      "base": "token-signed-by-another-key",
+      "relyingParty": {
+        "origin": "https://elsewhere.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.aud",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-act-signature-and-aud",
+      "rule": "V9",
+      "about": "The act is signed by another key and is addressed elsewhere.",
+      "base": "act-signed-by-another-key",
+      "relyingParty": {
+        "origin": "https://elsewhere.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.aud",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-signature-and-nonce-missing",
+      "rule": "V9",
+      "about": "The token is signed by another key and the required nonce is missing.",
+      "base": "token-signed-by-another-key",
+      "policy": {
+        "requireNonce": true
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce-missing",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-no-keys-and-listed-proof-missing",
+      "rule": "V9",
+      "about": "No key is pinned for the provider and a listed proof is missing: step 6 comes before the key is looked up.",
+      "base": "listed-proof-missing",
+      "pinnedKeys": {},
+      "expect": {
+        "valid": false,
+        "step": 6,
+        "reason": "step6.listed-proof-missing",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-act-signature-and-act-expired",
+      "rule": "V9",
+      "about": "The act is signed by another key and has expired by the clock.",
+      "base": "act-signed-by-another-key",
+      "clock": {
+        "answers": 1797001100
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.exp",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-expired-and-policy",
+      "rule": "V9",
+      "about": "Inside step 2: the token's times are checked before the provider policy.",
+      "base": "token-expired",
+      "policy": {
+        "accept": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.exp",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-signature-form-and-no-keys",
+      "rule": "V9",
+      "about": "Inside step 2: the form of the token's signature needs no key, so it is checked before the key is looked up.",
+      "base": "token-signature-s-plus-l",
+      "pinnedKeys": {},
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-signature-form",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-no-keys-and-nonce-not-live",
+      "rule": "V9",
+      "about": "A required nonce that was never issued, and no pinned key: the store is asked about a nonce only after both signatures have verified, so it is not asked here.",
+      "base": "nonce-not-issued",
+      "pinnedKeys": {},
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-invalid",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-act-signature-r-does-not-decode",
+      "rule": "V9, K5",
+      "about": "The act's signature has an R that is canonical by its bytes and is no point of the curve. No early check decodes R: the library refuses it when it verifies.",
+      "base": "valid-ed25519",
+      "r": {
+        "of": "act",
+        "hex": "0200000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": {
+        "valid": false,
+        "step": 4,
+        "reason": "step4.signature",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-token-signature-r-does-not-decode",
+      "rule": "V9, K5",
+      "about": "The same in the token's signature.",
+      "base": "valid-ed25519",
+      "r": {
+        "of": "token",
+        "hex": "0200000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-signature",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-store-nonce-read-fails",
+      "rule": "R5, S2",
+      "about": "The nonce read throws or raises.",
+      "base": "valid-nonce-required",
+      "store": {
+        "nonceIsLive": "fails"
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-store-nonce-read-answers-1",
+      "rule": "R5, S2",
+      "about": "The nonce read answers 1: neither true nor false, so the store has failed.",
+      "base": "valid-nonce-required",
+      "store": {
+        "nonceIsLive": {
+          "answers": 1
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-store-nonce-read-answers-a-string",
+      "rule": "R5, S2",
+      "about": "The nonce read answers a string.",
+      "base": "valid-nonce-required",
+      "store": {
+        "nonceIsLive": {
+          "answers": "yes"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-store-nonce-read-answers-null",
+      "rule": "R5, S2",
+      "about": "The nonce read answers nothing.",
+      "base": "valid-nonce-required",
+      "store": {
+        "nonceIsLive": {
+          "answers": null
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-store-nonce-read-answers-false",
+      "rule": "R5, S2",
+      "about": "The nonce read answers false: the nonce is not live.",
+      "base": "valid-nonce-required",
+      "store": {
+        "nonceIsLive": {
+          "answers": false
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce",
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-store-commit-fails",
+      "rule": "R5, S2",
+      "about": "The commit throws or raises. The act may or may not have been recorded.",
+      "base": "valid-ed25519",
+      "store": {
+        "commit": "fails"
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-store-commit-answers-true",
+      "rule": "R5, S2",
+      "about": "The commit answers true, which is not one of the two strings.",
+      "base": "valid-ed25519",
+      "store": {
+        "commit": {
+          "answers": true
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-store-commit-answers-another-case",
+      "rule": "R5, S2",
+      "about": "The commit answers \"Committed\": the answers are exact strings.",
+      "base": "valid-ed25519",
+      "store": {
+        "commit": {
+          "answers": "Committed"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-store-commit-answers-null",
+      "rule": "R5, S2",
+      "about": "The commit answers nothing.",
+      "base": "valid-ed25519",
+      "store": {
+        "commit": {
+          "answers": null
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "unavailable.store",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-store-commit-answers-present",
+      "rule": "R5, S2",
+      "about": "The commit answers \"present\".",
+      "base": "valid-ed25519",
+      "store": {
+        "commit": {
+          "answers": "present"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 7,
+        "reason": "step7.replay-or-nonce",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-store-one-commit-per-valid-check",
+      "rule": "S3",
+      "about": "A valid act: one commit, no nonce read.",
+      "base": "valid-ed25519",
+      "expect": {
+        "valid": true,
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-store-one-read-and-one-commit-with-a-nonce",
+      "rule": "S3",
+      "about": "A valid act with a required nonce: one read, one commit.",
+      "base": "valid-nonce-required",
+      "expect": {
+        "valid": true,
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-clock-fails",
+      "rule": "V5, R5",
+      "about": "The clock throws or raises.",
+      "base": "valid-ed25519",
+      "clock": "fails",
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "unavailable.clock",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-clock-answers-a-fraction",
+      "rule": "V5, R5",
+      "about": "The clock answers half a second past a whole one.",
+      "base": "valid-ed25519",
+      "clock": {
+        "answers": 1797000100.5
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "unavailable.clock",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-clock-answers-a-string",
+      "rule": "V5, R5",
+      "about": "The clock answers the time as a string.",
+      "base": "valid-ed25519",
+      "clock": {
+        "answers": "1797000100"
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "unavailable.clock",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-clock-answers-null",
+      "rule": "V5, R5",
+      "about": "The clock answers nothing.",
+      "base": "valid-ed25519",
+      "clock": {
+        "answers": null
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "unavailable.clock",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-clock-answers-true",
+      "rule": "V5, R5",
+      "about": "The clock answers true.",
+      "base": "valid-ed25519",
+      "clock": {
+        "answers": true
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "unavailable.clock",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-clock-answers-2-to-the-53",
+      "rule": "V5, R5",
+      "about": "The clock answers 2^53, a whole number no double holds exactly beside its neighbours.",
+      "base": "valid-ed25519",
+      "clock": {
+        "answers": 9007199254740992
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "unavailable.clock",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-evaluator-good-facts",
+      "rule": "E3",
+      "about": "Control: one evaluator gives facts that meet every condition, as an approval of this act.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-standing-and-listed",
+      "rule": "E3",
+      "about": "The same facts as a standing proof: the proof's digest is in the signed claim.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "standing",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "standing"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-fails",
+      "rule": "E5",
+      "about": "The evaluator throws or raises: the proof does not count, the act stays valid, one note.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        "fails"
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 1
+      }
+    },
+    {
+      "id": "sdk-evaluator-answers-a-number",
+      "rule": "E5",
+      "about": "The answer is neither nothing nor facts: a failure.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "answers": 5
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 1
+      }
+    },
+    {
+      "id": "sdk-evaluator-answers-a-list",
+      "rule": "E5",
+      "about": "An empty list is not a set of facts: a failure.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "answers": []
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 1
+      }
+    },
+    {
+      "id": "sdk-evaluator-answers-nothing",
+      "rule": "E1",
+      "about": "Not this evaluator's format: no note.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "answers": null
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-two-give-facts",
+      "rule": "E5",
+      "about": "Two formats claim the proof: it is skipped, and that is not a failure.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        },
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-one-fails-then-one-good",
+      "rule": "E5",
+      "about": "One evaluator fails: the proof does not count even though another gave good facts.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        "fails",
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 1
+      }
+    },
+    {
+      "id": "sdk-evaluator-one-good-then-one-fails",
+      "rule": "E5",
+      "about": "The same in the other order: every evaluator is asked.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        },
+        "fails"
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 1
+      }
+    },
+    {
+      "id": "sdk-evaluator-one-nothing-one-good",
+      "rule": "E5",
+      "about": "Exactly one answers with facts.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "answers": null
+        },
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-no-proof-in-the-bundle",
+      "rule": "E5",
+      "about": "No proof, so no evaluator is asked.",
+      "base": "valid-ed25519",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-named-key-unreadable-beside-the-agent",
+      "rule": "E6",
+      "about": "The proof names the agent, and a named key whose x is not base64url. That key names no key; the proof counts by the agent identifier (N11). It did not count before.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "!!"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-named-key-not-an-object-beside-the-agent",
+      "rule": "E6",
+      "about": "The named key is a string: it names no key, and the proof counts by the agent identifier. It did not count before.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": "abc",
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-named-key-with-unused-bits-beside-the-agent",
+      "rule": "E6",
+      "about": "The named key's x is not the one spelling of its bytes: it names no key, and the proof counts by the agent identifier. It did not count before.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB5",
+              "alg": "Ed25519"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-named-key-another-readable-key-beside-the-agent",
+      "rule": "E3",
+      "about": "The proof names the agent and another, readable key: naming the agent is enough.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-the-act-key-only",
+      "rule": "E3",
+      "about": "The proof names the act key and no agent.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": "$actKey",
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-neither",
+      "rule": "E3",
+      "about": "The proof names neither the agent nor the act key.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-the-act-key",
+      "rule": "E6",
+      "about": "N11: a proof that verified under the act key never counts.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": "$actKey",
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-the-act-key-reordered",
+      "rule": "E6",
+      "about": "The act key with its members in another order and one more member is the same key.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": "$actKeyReordered",
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-key-missing",
+      "rule": "E3",
+      "about": "No key reported.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-a-key-of-another-type",
+      "rule": "E6",
+      "about": "A key of a type no act key has is a different key.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "RSA",
+              "n": "AQAB",
+              "e": "AQAB"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-until-is-a-string",
+      "rule": "E3",
+      "about": "A fact of the wrong type fails its condition silently.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": "1797001100",
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-until-equals-now",
+      "rule": "E3",
+      "about": "now < validUntil: equal is not in date.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797000100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-after-now",
+      "rule": "E3",
+      "about": "A start one second after now is within the skew of 60 s: in date (N10). It did not count before.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 1797000101,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-equals-now",
+      "rule": "E3",
+      "about": "validFrom <= now: equal is in date.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 1797000100,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-user-id-empty",
+      "rule": "E3",
+      "about": "An empty identifier names nobody.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-user-id-a-number",
+      "rule": "E3",
+      "about": "The identifier is not a string.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": 7,
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-kind-in-another-case",
+      "rule": "E3",
+      "about": "\"Approval\" is not a kind.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "Approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-bearer-missing",
+      "rule": "E3",
+      "about": "A missing fact never counts in favour.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-bearer-zero",
+      "rule": "E3",
+      "about": "0 is not false.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": 0,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-is-1",
+      "rule": "E3",
+      "about": "1 is not true.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": 1,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-covers-act-missing",
+      "rule": "E3",
+      "about": "The scope is not reported.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-approval-of-another-digest",
+      "rule": "E3",
+      "about": "N12: the approval names another act.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-approval-user-not-tied",
+      "rule": "E3",
+      "about": "The relying party's own state does not tie the user to the act.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-token-aud-is-the-recipient",
+      "rule": "SP4",
+      "about": "The token's aud is the relying party's origin.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://data.example"
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-token-aud-is-another-party",
+      "rule": "SP4",
+      "about": "A token addressed to someone else.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://other.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud"
+      }
+    },
+    {
+      "id": "sdk-token-aud-differs-by-a-trailing-slash",
+      "rule": "SP4",
+      "about": "Compared as an exact string (V8).",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://data.example/"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud"
+      }
+    },
+    {
+      "id": "sdk-token-aud-empty-string",
+      "rule": "SP4",
+      "about": "No identifier is empty.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": ""
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud"
+      }
+    },
+    {
+      "id": "sdk-token-aud-array-with-the-recipient",
+      "rule": "SP4",
+      "about": "An array of strings, one of which is the relying party's origin.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": [
+          "https://other.example",
+          "https://data.example"
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-token-aud-array-without-the-recipient",
+      "rule": "SP4",
+      "about": "An array of strings, none of which is.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": [
+          "https://other.example",
+          "https://third.example"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud"
+      }
+    },
+    {
+      "id": "sdk-token-aud-empty-array",
+      "rule": "SP4",
+      "about": "An array with no string that is the relying party's.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud"
+      }
+    },
+    {
+      "id": "sdk-token-aud-array-with-a-number-beside-the-recipient",
+      "rule": "SP4",
+      "about": "Not an array of strings, although one entry is the relying party's origin.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": [
+          "https://data.example",
+          7
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud-type"
+      }
+    },
+    {
+      "id": "sdk-token-aud-array-in-an-array",
+      "rule": "SP4",
+      "about": "Not an array of strings.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": [
+          [
+            "https://data.example"
+          ]
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud-type"
+      }
+    },
+    {
+      "id": "sdk-token-aud-a-number",
+      "rule": "SP4",
+      "about": "Neither a string nor an array of strings.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": 7
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud-type"
+      }
+    },
+    {
+      "id": "sdk-token-aud-null",
+      "rule": "SP4",
+      "about": "The token has aud, and its value is null.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": null
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud-type"
+      }
+    },
+    {
+      "id": "sdk-token-aud-an-object",
+      "rule": "SP4",
+      "about": "Neither a string nor an array of strings.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": {
+          "https://data.example": true
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud-type"
+      }
+    },
+    {
+      "id": "sdk-token-aud-is-the-recipients-agent-identifier",
+      "rule": "SP4",
+      "about": "The act is addressed to the origin and the token to the same relying party's agent identifier: both are its own.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "aauth:rp1@data.example"
+      },
+      "relyingParty": {
+        "agentId": "aauth:rp1@data.example",
+        "origin": "https://data.example"
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-token-aud-is-a-group-of-the-recipient",
+      "rule": "SP4",
+      "about": "A group identifier the relying party counts among its own (N16).",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://chat.example/groups/SYNTHETIC-g42"
+      },
+      "relyingParty": {
+        "origin": "https://data.example",
+        "groupIds": [
+          "https://chat.example/groups/SYNTHETIC-g42"
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-token-aud-is-a-group-the-recipient-is-not-in",
+      "rule": "SP4",
+      "about": "A group identifier, and the relying party is not a member.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://chat.example/groups/SYNTHETIC-g43"
+      },
+      "relyingParty": {
+        "origin": "https://data.example",
+        "groupIds": [
+          "https://chat.example/groups/SYNTHETIC-g42"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud"
+      }
+    },
+    {
+      "id": "sdk-token-aud-is-a-group-identifier-with-a-port",
+      "rule": "SP4",
+      "about": "The relying party lists a group identifier in a form N16 does not allow: it is not counted, so nothing equals it.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://chat.example:8443/groups/SYNTHETIC-g42"
+      },
+      "relyingParty": {
+        "origin": "https://data.example",
+        "groupIds": [
+          "https://chat.example:8443/groups/SYNTHETIC-g42"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud"
+      }
+    },
+    {
+      "id": "sdk-order-token-nbf-and-aud",
+      "rule": "V9",
+      "about": "Inside step 2: nbf is checked before the token's aud.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "nbf": 1797000161,
+        "aud": 7
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.nbf",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-aud-type-before-its-entries",
+      "rule": "V9",
+      "about": "An array that is not an array of strings is answered as a type, although no entry is the relying party's either.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": [
+          "https://other.example",
+          7
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-aud-and-policy",
+      "rule": "V9",
+      "about": "Inside step 2: the token's aud is checked before the provider policy.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://other.example"
+      },
+      "policy": {
+        "accept": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-aud-and-no-keys",
+      "rule": "V9",
+      "about": "The token's aud needs no key: it is answered before the provider's key is looked for.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "append": {
+        "aud": "https://other.example"
+      },
+      "pinnedKeys": {},
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-act-header-b64-false",
+      "rule": "V9",
+      "about": "b64 in the act's header makes it invalid, whatever its value.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "header": {
+        "append": {
+          "b64": false
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.act-header",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-act-header-b64-true",
+      "rule": "V9",
+      "about": "b64 in the act's header makes it invalid, whatever its value.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "header": {
+        "append": {
+          "b64": true
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.act-header",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-token-header-b64-true",
+      "rule": "V9",
+      "about": "b64 in the token's header: A.2 lists it, so step 1 (R5).",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "header": {
+        "append": {
+          "b64": true
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.token-header",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-token-header-b64-false",
+      "rule": "V9",
+      "about": "b64 in the token's header: A.2 lists it, so step 1 (R5).",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "header": {
+        "append": {
+          "b64": false
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.token-header",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-token-header-other-members-are-ignored",
+      "rule": "V9",
+      "about": "Members no rule names for the token's header are ignored and never used to find a key: the key in `jwk` is not the provider's.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "header": {
+        "append": {
+          "x5t": "SYNTHETIC",
+          "jku": "https://other.example/keys.json",
+          "jwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln60",
+            "alg": "Ed25519"
+          }
+        }
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-act-header-other-members-are-ignored",
+      "rule": "V9",
+      "about": "Members no rule names for the act's header are ignored (N6's five stay forbidden).",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "header": {
+        "append": {
+          "x5t": "SYNTHETIC",
+          "SYNTHETIC-member": [
+            1,
+            {
+              "a": null
+            }
+          ]
+        }
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-token-cnf-es256-key-x-31-and-y-33-bytes",
+      "rule": "K7",
+      "about": "The agent's key is an ES256 key whose x is 31 bytes and y 33: together 64, and not a key.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "cnf": {
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K_A4tKkBhU4E2j2HDdozxRoEZ1su3aHdcubbRZMTBA",
+            "y": "gjeU0QWw3C9-s2LG0UDXaLy2duR8IkmyjE0Me7fmHLkA",
+            "alg": "ES256"
+          }
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.cnf-key"
+      }
+    },
+    {
+      "id": "sdk-token-iat-against-a-binary64-sum",
+      "rule": "SP3",
+      "about": "now is 2^53 - 1 and the skew 4: as a binary64 number their sum is 2^53 + 4, not 2^53 + 3, so a token whose iat is 2^53 + 4 passes step 2. The act, made long before, has expired: step 5. Exact whole-number arithmetic would refuse the token at step 2.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iat": 9007199254740996,
+        "exp": 9007199254741096
+      },
+      "clock": {
+        "answers": 9007199254740991
+      },
+      "policy": {
+        "skewSeconds": 4
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.exp"
+      }
+    },
+    {
+      "id": "sdk-token-iat-past-a-binary64-sum",
+      "rule": "SP3",
+      "about": "Control: an iat of 2^53 + 6 is after that sum.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iat": 9007199254740998,
+        "exp": 9007199254741098
+      },
+      "clock": {
+        "answers": 9007199254740991
+      },
+      "policy": {
+        "skewSeconds": 4
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iat"
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-equals-now-plus-skew",
+      "rule": "E3",
+      "about": "validFrom <= now + skew: equal is in date.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 1797000160,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-one-second-past-the-skew",
+      "rule": "E3",
+      "about": "Not yet in date.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 1797000161,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-at-the-policys-skew",
+      "rule": "E3",
+      "about": "The skew is the policy's, as in step 5: 10 s here.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 1797000110,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "policy": {
+        "skewSeconds": 10
+      },
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-past-the-policys-skew",
+      "rule": "E3",
+      "about": "The skew is the policy's, as in step 5: 10 s here.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 1797000111,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "policy": {
+        "skewSeconds": 10
+      },
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-until-missing",
+      "rule": "E3",
+      "about": "A proof with no end is not in date.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-until-one-second-after-now",
+      "rule": "E3",
+      "about": "now < validUntil. The skew does not lengthen the end.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797000101,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-ec-key-without-x-and-y",
+      "rule": "E6",
+      "about": "Another key type than the act key's differs from it, readable or not (N11). It did not count before.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-256",
+              "alg": "ES256"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-okp-key-of-another-curve-without-x",
+      "rule": "E6",
+      "about": "The act key's type and another parameter set: it differs, readable or not. It did not count before.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "X25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-okp-key-of-an-unknown-curve",
+      "rule": "E6",
+      "about": "A crv that is a string names a parameter set, known or not.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "SYNTHETIC-curve",
+              "x": "!!"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-a-key-whose-kty-is-in-another-case",
+      "rule": "E6, SP14",
+      "about": "kty is compared as an exact string: `okp` names another type, even beside the act key's x. Provisional (SP14): it fixes today's behaviour until the specification says more.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "okp",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln60"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-act-type-key-without-x",
+      "rule": "E6",
+      "about": "The act key's type and parameter set, and no x: it cannot be decoded, so it is not shown to differ.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-act-type-key-whose-x-is-a-number",
+      "rule": "E6",
+      "about": "x is not a string.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": 7
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-the-act-key-with-unused-bits",
+      "rule": "E6",
+      "about": "The act key's own bytes in a second spelling: not a base64url value (A.2), so the key cannot be decoded.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln61",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-the-act-key-padded",
+      "rule": "E6",
+      "about": "The act key's x with padding: not a base64url value.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln60=",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-act-type-key-of-31-bytes",
+      "rule": "E6",
+      "about": "x is base64url and 31 bytes long: not the length Ed25519 requires. It counted before.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Lnw"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-act-type-key-of-33-bytes",
+      "rule": "E6",
+      "about": "x is base64url and 33 bytes long.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln60A"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-a-key-without-kty",
+      "rule": "E6",
+      "about": "A proof key that gives no key type is not shown to differ.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-okp-key-without-crv",
+      "rule": "E6",
+      "about": "The act key's type and no parameter set; `alg` does not stand in for it.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-a-key-whose-kty-is-a-number",
+      "rule": "E6, SP13",
+      "about": "A kty that is not a string gives no key type (provisional, SP13).",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": 7,
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-okp-key-whose-crv-is-a-number",
+      "rule": "E6, SP13",
+      "about": "A crv that is not a string gives no parameter set (provisional, SP13).",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": 7,
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-a-string",
+      "rule": "E6",
+      "about": "Not a JWK at all: it gives no key type.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": "SYNTHETIC not a key",
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-another-ec-key",
+      "rule": "E6",
+      "about": "Control with an ES256 act key: one proof, an approval, verified under another P-256 key.",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "K_A4tKkBhU4E2j2HDdozxRoEZ1su3aHdcubbRZMTBAI",
+              "y": "gjeU0QWw3C9-s2LG0UDXaLy2duR8IkmyjE0Me7fmHLk",
+              "alg": "ES256"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-a-p-256-key-without-y",
+      "rule": "E6",
+      "about": "ES256 reads x and y: without y the key cannot be decoded.",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "K_A4tKkBhU4E2j2HDdozxRoEZ1su3aHdcubbRZMTBAI"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-a-p-256-key-with-y-of-31-bytes",
+      "rule": "E6",
+      "about": "y is not the length P-256 requires.",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "K_A4tKkBhU4E2j2HDdozxRoEZ1su3aHdcubbRZMTBAI",
+              "y": "gjeU0QWw3C9-s2LG0UDXaLy2duR8IkmyjE0Me7fmHA"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-a-p-256-key-of-31-and-33-bytes",
+      "rule": "E6",
+      "about": "x is 31 bytes and y 33: together 64, and neither is the length P-256 requires.",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "K_A4tKkBhU4E2j2HDdozxRoEZ1su3aHdcubbRZMTBA",
+              "y": "gjeU0QWw3C9-s2LG0UDXaLy2duR8IkmyjE0Me7fmHLkA"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-the-act-key-with-y-respelled",
+      "rule": "E6",
+      "about": "The act key's own bytes, y in a second spelling.",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "if6RS6-x685NGhN6xAAYzWEE1FCqCerwl9eD_Qon4Lw",
+              "y": "l7WuZzAFnFYU-D5OA2JaV8xvtwK1nmCX3uWdLX4FaAV"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-the-act-key",
+      "rule": "E6",
+      "about": "The act key itself never counts (N11).",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "if6RS6-x685NGhN6xAAYzWEE1FCqCerwl9eD_Qon4Lw",
+              "y": "l7WuZzAFnFYU-D5OA2JaV8xvtwK1nmCX3uWdLX4FaAU"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-a-p-384-key-without-x-and-y",
+      "rule": "E6",
+      "about": "The act key's type and another curve: it differs, readable or not.",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "EC",
+              "crv": "P-384"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-es256-act-key-verified-under-an-okp-key-without-x",
+      "rule": "E6",
+      "about": "Another key type than the act key's.",
+      "base": "valid-es256",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-verified-under-an-act-type-key-with-an-empty-x",
+      "rule": "E6",
+      "about": "An empty string is the one spelling of no bytes: not the length Ed25519 requires.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": ""
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-ml-dsa-act-key-verified-under-an-ed25519-key",
+      "rule": "E6",
+      "about": "Control with an ML-DSA-44 act key: one proof, an approval, verified under a key of another type.",
+      "base": "valid-ml-dsa-44-act-and-token",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-ml-dsa-act-key-verified-under-the-act-key",
+      "rule": "E6",
+      "about": "The act key itself never counts (N11).",
+      "base": "valid-ml-dsa-44-act-and-token",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": "$actKey",
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-ml-dsa-act-key-verified-under-an-akp-key-of-another-parameter-set-without-pub",
+      "rule": "E6",
+      "about": "For AKP the parameter set is `alg`: ML-DSA-65 is another set than the act key's, so the key differs, readable or not.",
+      "base": "valid-ml-dsa-44-act-and-token",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "AKP",
+              "alg": "ML-DSA-65"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-ml-dsa-act-key-verified-under-an-akp-key-without-alg",
+      "rule": "E6",
+      "about": "The act key's type and no parameter set: not shown to differ.",
+      "base": "valid-ml-dsa-44-act-and-token",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "AKP",
+              "pub": "QQ"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-ml-dsa-act-key-verified-under-an-akp-key-with-a-pub-of-one-byte",
+      "rule": "E6",
+      "about": "The act key's type and parameter set, and a pub that is not the length ML-DSA-44 requires.",
+      "base": "valid-ml-dsa-44-act-and-token",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "AKP",
+              "alg": "ML-DSA-44",
+              "pub": "QQ"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-ml-dsa-act-key-verified-under-an-akp-key-without-pub",
+      "rule": "E6",
+      "about": "The act key's type and parameter set, and no pub.",
+      "base": "valid-ml-dsa-44-act-and-token",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "AKP",
+              "alg": "ML-DSA-44"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-ml-dsa-act-key-verified-under-an-akp-key-whose-alg-is-a-number",
+      "rule": "E6, SP13",
+      "about": "An alg that is not a string gives no parameter set (provisional, SP13).",
+      "base": "valid-ml-dsa-44-act-and-token",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "AKP",
+              "alg": 7,
+              "pub": "QQ"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-against-a-binary64-sum",
+      "rule": "E3",
+      "about": "now is 2^53 - 1 and the skew 4: as a binary64 number their sum is 2^53 + 4, so a start of 2^53 + 4 is in date. Exact whole-number arithmetic would leave the proof out.",
+      "base": "valid-iat-against-a-sum-that-rounds",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 9007199254741992,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 9007199254740996,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-valid-from-past-a-binary64-sum",
+      "rule": "E3",
+      "about": "Control: a start of 2^53 + 6 is after that sum.",
+      "base": "valid-iat-against-a-sum-that-rounds",
+      "proofs": {
+        "count": 1
+      },
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 9007199254741992,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "validFrom": 9007199254740998,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-the-act-key-reordered-only",
+      "rule": "E6",
+      "about": "The act key with its members in another order and one more member is the act key.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": "$actKeyReordered",
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-the-act-key-with-unused-bits-only",
+      "rule": "E6",
+      "about": "The act key's bytes in a second spelling name no key, and the proof names no agent.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln61",
+              "alg": "Ed25519"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-a-key-of-31-bytes-only",
+      "rule": "E6",
+      "about": "A named key that cannot be decoded names no key.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Lnw"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-another-key-only",
+      "rule": "E6",
+      "about": "A readable key that is not the act key, and no agent.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-a-key-of-another-type-only",
+      "rule": "E6",
+      "about": "A key of another type is not the act key.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "RSA",
+              "n": "AQAB",
+              "e": "AQAB"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-names-the-act-key-with-kty-in-another-case-only",
+      "rule": "E6, SP14",
+      "about": "kty is compared as an exact string: `okp` is another type, so this is not the act key. Provisional (SP14).",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "okp",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Ln60"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-named-key-of-31-bytes-beside-the-agent",
+      "rule": "E6",
+      "about": "A named key of the wrong length names no key; the proof counts by the agent identifier.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "RcdZxwnajZhFs2xvATYoSZZmfG-mQPG-G7S6YM3Lnw"
+            },
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-provider-key-ed25519-point-does-not-decode",
+      "rule": "K8",
+      "about": "The pinned provider key the token selects is y = 2, for which the curve has no x.",
+      "base": "valid-ed25519",
+      "pinnedKeys": {
+        "https://operator.example": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "alg": "Ed25519",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-key"
+      }
+    },
+    {
+      "id": "sdk-provider-key-without-x",
+      "rule": "K2",
+      "about": "The selected pinned key has no x. Pinning it is not an error (config-pins-key-without-x); the token is invalid.",
+      "base": "valid-ed25519",
+      "pinnedKeys": {
+        "https://operator.example": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "alg": "Ed25519",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-key"
+      }
+    },
+    {
+      "id": "sdk-provider-key-x-a-number",
+      "rule": "K2",
+      "about": "The selected pinned key's x is not a string.",
+      "base": "valid-ed25519",
+      "pinnedKeys": {
+        "https://operator.example": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": 7,
+            "alg": "Ed25519",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-key"
+      }
+    },
+    {
+      "id": "sdk-provider-key-x-empty",
+      "rule": "K2",
+      "about": "The selected pinned key's x is the empty string: the one spelling of no bytes.",
+      "base": "valid-ed25519",
+      "pinnedKeys": {
+        "https://operator.example": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "",
+            "alg": "Ed25519",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-key"
+      }
+    },
+    {
+      "id": "sdk-provider-key-x-of-31-bytes",
+      "rule": "K2",
+      "about": "The selected pinned key's x is the one spelling of 31 bytes.",
+      "base": "valid-ed25519",
+      "pinnedKeys": {
+        "https://operator.example": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBA",
+            "alg": "Ed25519",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-key"
+      }
+    },
+    {
+      "id": "sdk-provider-domain-in-capitals",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with a capital letter. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://Operator.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-all-capitals",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host in capitals. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://OPERATOR.EXAMPLE"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-trailing-dot",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with a trailing dot. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://operator.example."
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-port-443",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with the default port. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://operator.example:443"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-trailing-slash",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with a trailing slash. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://operator.example/"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-path",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with a path. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://operator.example/agents"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-user-part",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host after a user part. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://user@operator.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-percent-encoded-dot",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with its dot percent-encoded. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://operator%2Eexample"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-percent-encoded-letter",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with one letter percent-encoded. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://%6Fperator.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-scheme-in-capitals",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host after HTTPS in capitals. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "HTTPS://operator.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-query",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with an empty query. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://operator.example?"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-fragment",
+      "rule": "V8",
+      "about": "The token's iss is the pinned provider's host with an empty fragment. The pins are held under the right name. A.3's form is checked on iss as received, and no parser may turn it into the pinned name.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://operator.example#"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-none",
+      "rule": "W2",
+      "about": "The relying party holds no ascription pin at all. Nothing is fetched, so nothing stands for the domain's file.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {},
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-file",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-for-another-domain-only",
+      "rule": "W2",
+      "about": "A pin is held for another domain, naming this provider.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {
+        "other.example": [
+          {
+            "provider": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-file",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-empty-list",
+      "rule": "W2",
+      "about": "The domain is pinned with no pair: it accepts no provider.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {
+        "operator.example": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-no-entry",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-other-provider",
+      "rule": "W2",
+      "about": "The pin is exclusive: it names another provider for this domain.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {
+        "operator.example": [
+          {
+            "provider": "other.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-no-entry",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-other-type",
+      "rule": "W2",
+      "about": "The pin names the provider with a type the SDK does not implement: no error when pinned, and it never matches.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {
+        "operator.example": [
+          {
+            "provider": "operator.example",
+            "type": "made-up-type-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-no-entry",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-provider-is-a-subdomain",
+      "rule": "W2",
+      "about": "The pinned provider is a subdomain of the token's: whole strings are compared.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {
+        "operator.example": [
+          {
+            "provider": "agents.operator.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-no-entry",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-second-of-three-pairs",
+      "rule": "W2",
+      "about": "Entries are alternatives: the act's pair is the second of three.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {
+        "operator.example": [
+          {
+            "provider": "other.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          {
+            "provider": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          },
+          {
+            "provider": "operator.example",
+            "type": "made-up-type-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-ascription-firm-pinned-for-the-provider-itself-only",
+      "rule": "W2",
+      "about": "The act speaks in a firm's name. The relying party pinned the provider's own domain as an ascription domain, not the firm's.",
+      "base": "valid-ascription-domain-differs-from-provider",
+      "ascriptionPins": {
+        "operator.example": [
+          {
+            "provider": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-file",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-listed-proof-missing-and-no-ascription-pin",
+      "rule": "V9",
+      "about": "Step 6 comes before the pin of N19 is asked.",
+      "base": "listed-proof-missing",
+      "ascriptionPins": {},
+      "expect": {
+        "valid": false,
+        "step": 6,
+        "reason": "step6.listed-proof-missing",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-no-ascription-pin-and-no-keys",
+      "rule": "V9",
+      "about": "Neither pin is held: the ascription pin is asked before the keys.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {},
+      "pinnedKeys": {},
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-file",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-signature-and-no-ascription-pin",
+      "rule": "V9",
+      "about": "The token is signed by another key and no ascription pin is held: the pin is asked before any key is used.",
+      "base": "token-signed-by-another-key",
+      "ascriptionPins": {},
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-file",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-act-signature-and-ascription-pin-other-provider",
+      "rule": "V9",
+      "about": "The act is signed by another key and the pin names another provider.",
+      "base": "act-signed-by-another-key",
+      "ascriptionPins": {
+        "operator.example": [
+          {
+            "provider": "other.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-no-entry",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-empty-key-pin-and-bind",
+      "rule": "V9",
+      "about": "The issuer is pinned with an empty list and the act's iss is not the token's sub: the empty list is answered first, inside step 2.",
+      "base": "bind-iss-differs-from-sub",
+      "pinnedKeys": {
+        "https://operator.example": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.pinned-no-keys",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-bind-and-no-keys",
+      "rule": "V9",
+      "about": "No pin at all for the issuer and the act's iss is not the token's sub: a missing pin is found only where the keys are asked for, after step 3.",
+      "base": "bind-iss-differs-from-sub",
+      "pinnedKeys": {},
+      "expect": {
+        "valid": false,
+        "step": 3,
+        "reason": "step3.iss-sub",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-policy-and-empty-key-pin",
+      "rule": "V9",
+      "about": "Inside step 2: policy is answered before an empty list of pinned keys.",
+      "base": "valid-ed25519",
+      "policy": {
+        "accept": []
+      },
+      "pinnedKeys": {
+        "https://operator.example": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.policy",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-mark-and-policy",
+      "rule": "V9",
+      "about": "Inside step 2: the mark is answered before policy.",
+      "base": "mark-names-another-domain",
+      "policy": {
+        "accept": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.mark",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-aud-and-mark-missing",
+      "rule": "V9",
+      "about": "Inside step 2: the token's aud is answered before the mark.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "remove": [
+        "ascription_domain"
+      ],
+      "append": {
+        "aud": "https://other.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.aud",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-ascription-claim-and-token-dwk",
+      "rule": "V9",
+      "about": "The act has no ascription claim and the token's dwk is wrong: step 1 answers.",
+      "base": "ascription-claim-absent",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "dwk": "other.json"
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.ascription-claim",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-mark-empty-string",
+      "rule": "V9",
+      "about": "The mark is the empty string.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "ascription_domain": ""
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.mark",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-mark-with-a-trailing-dot",
+      "rule": "V8",
+      "about": "The mark is the act's ascription domain with a trailing dot: not equal, character for character.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "ascription_domain": "operator.example."
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.mark",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-mark-a-subdomain",
+      "rule": "V8",
+      "about": "The mark is a subdomain of the act's ascription domain.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "ascription_domain": "agents.operator.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.mark",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-mark-missing-and-ascription-pin-none",
+      "rule": "V9",
+      "about": "No mark and no pin: the mark is offline and is answered first.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "remove": [
+        "ascription_domain"
+      ],
+      "ascriptionPins": {},
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.mark-missing",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-policy-type-alone",
+      "rule": "P2",
+      "about": "An entry may name the type alone.",
+      "base": "valid-ed25519",
+      "policy": {
+        "accept": [
+          {
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-policy-second-entry-matches",
+      "rule": "P2",
+      "about": "Entries are alternatives: the first names another provider for this domain, the second names the provider alone.",
+      "base": "valid-ed25519",
+      "policy": {
+        "accept": [
+          {
+            "ascription": "operator.example",
+            "provider": "other.example"
+          },
+          {
+            "provider": "operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-policy-all-three-named",
+      "rule": "P2",
+      "about": "One entry names the ascription domain, the provider and the type.",
+      "base": "valid-ascription-domain-differs-from-provider",
+      "policy": {
+        "accept": [
+          {
+            "ascription": "firm.example",
+            "provider": "operator.example",
+            "type": "aauth-1.0-draft-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-policy-provider-in-capitals",
+      "rule": "P2",
+      "about": "Names are exact strings: a provider written with a capital letter never matches, and is no configuration error.",
+      "base": "valid-ed25519",
+      "policy": {
+        "accept": [
+          {
+            "provider": "Operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.policy",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-policy-names-the-firm-as-provider",
+      "rule": "P2",
+      "about": "The policy lists the firm as a provider; the firm is the ascription domain, the provider is the platform.",
+      "base": "valid-ascription-domain-differs-from-provider",
+      "policy": {
+        "accept": [
+          {
+            "provider": "firm.example"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.policy",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-policy-pair-split-over-two-entries",
+      "rule": "P2",
+      "about": "One entry has the right ascription domain with another provider, another the right provider with another ascription domain: no single entry matches.",
+      "base": "valid-ascription-domain-differs-from-provider",
+      "policy": {
+        "accept": [
+          {
+            "ascription": "firm.example",
+            "provider": "other.example"
+          },
+          {
+            "ascription": "other.example",
+            "provider": "operator.example"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.policy",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-evaluator-issued-for-access-names-the-act-key-only",
+      "rule": "E3",
+      "about": "N11: a credential issued for access never counts by naming the act key.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": "$actKey",
+            "issuedForAccess": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-issued-for-access-names-the-agent",
+      "rule": "E3",
+      "about": "N11: it counts if it names the agent identifier and its scope covers acts.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-issued-for-access-names-the-agent-and-the-act-key",
+      "rule": "E3",
+      "about": "Naming the agent identifier is enough; the named key adds nothing and takes nothing away.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": true,
+            "namedKey": "$actKey"
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "SYNTHETIC-user-1",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-issued-for-access-missing",
+      "rule": "E3",
+      "about": "A missing fact never counts in favour: the evaluator must say.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-issued-for-access-is-0",
+      "rule": "E3",
+      "about": "A fact of the wrong type fails its condition: 0 is not false.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": 0
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-issued-for-access-is-a-string",
+      "rule": "E3",
+      "about": "A fact of the wrong type fails its condition.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "SYNTHETIC-user-1",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "namedKey": "$actKey",
+            "issuedForAccess": "false"
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "provider alone",
+        "delegators": [],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-token-without-exp",
+      "rule": "V9",
+      "about": "A.3: `iat` and `exp` are present and JSON numbers. The reference vectors have the token without `iat`.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "remove": [
+        "exp"
+      ],
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.times",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-token-without-iat",
+      "rule": "V9",
+      "about": "The same for `iat`, with the code: without `iat` the bound on the token's lifetime would not apply.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "remove": [
+        "iat"
+      ],
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.times",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-key-without-crv",
+      "rule": "K2",
+      "about": "A.3: `crv` is present where the row has one. The selected pinned key has none: pinning it is no error, and the token is invalid. The reference's own code for this is another; the step is the same.",
+      "base": "valid-ed25519",
+      "pinnedKeys": {
+        "https://operator.example": [
+          {
+            "kty": "OKP",
+            "x": "dHyTI8sHmZP088iOKGiNMOHENBnqtiOyz3kg4iRKNKk",
+            "alg": "Ed25519",
+            "kid": "SYNTHETIC-op-key-1"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-key"
+      }
+    },
+    {
+      "id": "sdk-token-cnf-without-crv",
+      "rule": "V9",
+      "about": "The agent's key has no `crv`: with the code.",
+      "base": "token-cnf-crv-absent",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.cnf-key",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-token-without-kid-and-no-pins",
+      "rule": "V9",
+      "about": "A.3: the token's header is judged before anything is asked for. No pin of either kind is held.",
+      "base": "token-no-kid-nothing-fetched",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.token-header",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-ascription-invalid",
+      "rule": "V9",
+      "about": "The reference case, with the code: the ascription domain is under `invalid` and its pin is not held. Without this case an SDK that answered at the later place, where a pin is missing, would pass on the step alone.",
+      "base": "never-fetched-ascription-invalid",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.never-fetched-ascription",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-ascription-test",
+      "rule": "V9",
+      "about": "The reference case, with the code: the ascription domain is under `test` and its pin is not held. Without this case an SDK that answered at the later place, where a pin is missing, would pass on the step alone.",
+      "base": "never-fetched-ascription-test",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.never-fetched-ascription",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-ascription-localhost",
+      "rule": "V9",
+      "about": "The reference case, with the code: the ascription domain is under `localhost` and its pin is not held. Without this case an SDK that answered at the later place, where a pin is missing, would pass on the step alone.",
+      "base": "never-fetched-ascription-localhost",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.never-fetched-ascription",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-provider-invalid",
+      "rule": "V9",
+      "about": "The reference case, with the code: the provider is under `invalid` and its pin is not held. Without this case an SDK that answered at the later place, where a pin is missing, would pass on the step alone.",
+      "base": "never-fetched-provider-invalid",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.never-fetched-provider",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-provider-test",
+      "rule": "V9",
+      "about": "The reference case, with the code: the provider is under `test` and its pin is not held. Without this case an SDK that answered at the later place, where a pin is missing, would pass on the step alone.",
+      "base": "never-fetched-provider-test",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.never-fetched-provider",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-provider-localhost",
+      "rule": "V9",
+      "about": "The reference case, with the code: the provider is under `localhost` and its pin is not held. Without this case an SDK that answered at the later place, where a pin is missing, would pass on the step alone.",
+      "base": "never-fetched-provider-localhost",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.never-fetched-provider",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-is-the-last-label-only",
+      "rule": "V9",
+      "about": "The ascription domain and the provider are `home.testing`, and no pin of either kind is held. `testing` is not `test`: the name is an ordinary one, so the act fails only where its ascription pin is missing, after step 6.",
+      "base": "valid-last-label-only-contains-test",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-file",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-label-not-last",
+      "rule": "V9",
+      "about": "The token's issuer is `https://test.example`: `test` is a label of it and not the last. No keys are pinned for it. The name is an ordinary one, so the next check answers: the act's iss is not under that host.",
+      "base": "valid-ed25519",
+      "resign": "token",
+      "key": "providerEd",
+      "set": {
+        "iss": "https://test.example"
+      },
+      "expect": {
+        "valid": false,
+        "step": 3,
+        "reason": "step3.host",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-never-fetched-provider-keys-pinned-with-an-empty-list",
+      "rule": "V9",
+      "about": "The provider is under `localhost` and its issuer is pinned with an empty list: a pin is held, so the name is not refused as never fetched; the empty list answers.",
+      "base": "never-fetched-provider-localhost",
+      "pinnedKeys": {
+        "https://home.localhost": []
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.pinned-no-keys",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-ascription-claim-and-conversation-claim",
+      "rule": "V9",
+      "about": "Inside step 1: the act has no `ascription` and its thread claim is a number. `ascription` is judged first.",
+      "base": "ascription-claim-absent",
+      "resign": "act",
+      "key": "agentEd",
+      "append": {
+        "thread": 7
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.ascription-claim",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-conversation-claim-and-proofs-claim",
+      "rule": "V9",
+      "about": "Inside step 1: a reply claim that is a number and a proofs claim that is a string. The conversation claim is judged first.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "append": {
+        "in_reply_to": 7,
+        "proof_digests": "x"
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.conversation-claim",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-domain-of-254-characters",
+      "rule": "V8",
+      "about": "A.3: a host is at most 253 characters. Four labels of 63, 63, 63 and 62 letters.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "ascription": {
+          "domain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "type": "aauth-1.0-draft-00"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.ascription-domain",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-domain-of-253-characters",
+      "rule": "V8",
+      "about": "253 characters are a domain: step 1 passes, and the mark, which names another domain, answers.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "ascription": {
+          "domain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "type": "aauth-1.0-draft-00"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.mark",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-domain-label-of-64-characters",
+      "rule": "V8",
+      "about": "A.3: a label is at most 63 characters.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "ascription": {
+          "domain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+          "type": "aauth-1.0-draft-00"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.ascription-domain",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-provider-domain-of-254-characters",
+      "rule": "V8",
+      "about": "The reference case, with the code: the issuer's host has 254 characters.",
+      "base": "token-iss-host-254-characters",
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.iss",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-store-commit-is-given-the-five-strings",
+      "rule": "S2",
+      "about": "The replay key that `commit` is given: the recipient, the provider's bare domain (not the issuer string), the type, the act's iss and its jti. No verdict shows a wrong string here, and two services with different SDKs on one store would then accept one act twice.",
+      "base": "valid-ed25519",
+      "expect": {
+        "valid": true,
+        "replayKey": [
+          "https://data.example",
+          "operator.example",
+          "aauth-1.0-draft-00",
+          "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "SYNTHETIC-7c1e"
+        ],
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-store-commit-key-holds-the-provider-not-the-ascription-domain",
+      "rule": "S2",
+      "about": "The agent speaks in a firm's name. The second string is the provider's domain; the ascription domain is not in the key (step 7).",
+      "base": "valid-ascription-domain-differs-from-provider",
+      "expect": {
+        "valid": true,
+        "replayKey": [
+          "https://data.example",
+          "operator.example",
+          "aauth-1.0-draft-00",
+          "aauth:Qm7tX2vR9cLp4ZsW8nKd3A@operator.example",
+          "SYNTHETIC-7c1e"
+        ],
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-evaluator-context-provider-is-the-bare-domain",
+      "rule": "E1",
+      "about": "The evaluator answers with the context's `provider` as the user's id, so that the record shows what the context held: the bare domain, not the issuer string.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "$provider",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "operator.example",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-context-type",
+      "rule": "E1",
+      "about": "The same for the context's `type`.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "$type",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "aauth-1.0-draft-00",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-context-ascription",
+      "rule": "E1",
+      "about": "The same for the context's `ascription`.",
+      "base": "proof-standing-counts",
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "$ascription",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "operator.example",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-ascription-type-in-another-letter-case",
+      "rule": "V8",
+      "about": "A type is an exact string: `AAUTH-1.0-DRAFT-00`, the name in upper case, is no type of A.5.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "ascription": {
+          "domain": "operator.example",
+          "type": "AAUTH-1.0-DRAFT-00"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 1,
+        "reason": "step1.ascription-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-policy-type-in-another-letter-case",
+      "rule": "P2",
+      "about": "A type in policy is an exact string: the name in upper case never matches.",
+      "base": "valid-ed25519",
+      "policy": {
+        "accept": [
+          {
+            "type": "AAUTH-1.0-DRAFT-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.policy",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-ascription-pin-type-in-another-letter-case",
+      "rule": "W2",
+      "about": "A type in a pin is an exact string: the name in upper case never matches.",
+      "base": "valid-ed25519",
+      "ascriptionPins": {
+        "operator.example": [
+          {
+            "provider": "operator.example",
+            "type": "AAUTH-1.0-DRAFT-00"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 2,
+        "reason": "step2.ascription-no-entry",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-evaluator-context-ascription-where-the-two-domains-differ",
+      "rule": "E1",
+      "about": "The agent speaks in a firm's name on a platform, and the bundle carries one proof that the evaluator answers for as an approval. The context's `ascription` is the firm's domain; a context that gave the other domain would show here.",
+      "base": "valid-ascription-domain-differs-from-provider",
+      "proofs": [
+        "SYNTHETIC-proof-1"
+      ],
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "$ascription",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "firm.example",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-evaluator-context-provider-where-the-two-domains-differ",
+      "rule": "E1",
+      "about": "The agent speaks in a firm's name on a platform, and the bundle carries one proof that the evaluator answers for as an approval. The context's `provider` is the platform's domain; a context that gave the other domain would show here.",
+      "base": "valid-ascription-domain-differs-from-provider",
+      "proofs": [
+        "SYNTHETIC-proof-1"
+      ],
+      "evaluators": [
+        {
+          "facts": {
+            "verifiedForUser": true,
+            "userId": "$provider",
+            "verifiedUnderKey": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "bckDDj1mwy4-qa83prKZDmQtpQdKO42rPjuuislMBB4",
+              "alg": "Ed25519"
+            },
+            "namedAgentId": "$agent",
+            "validUntil": 1797001100,
+            "coversAct": true,
+            "kind": "approval",
+            "approvedActDigest": "$actDigest",
+            "userTiedToActByLocalState": true,
+            "bearer": false,
+            "issuedForAccess": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "tier": "user and provider",
+        "delegators": [
+          {
+            "id": "operator.example",
+            "basis": [
+              "approval"
+            ]
+          }
+        ],
+        "notes": 0
+      }
+    },
+    {
+      "id": "sdk-nonce-required-and-a-number",
+      "rule": "V9",
+      "about": "The reference case, with the code: a nonce is required and the act's nonce claim is the number 7. The store holds the string \"7\" as a live nonce and is not asked.",
+      "base": "nonce-not-a-string",
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-required-and-a-list-of-one-live-nonce",
+      "rule": "V9",
+      "about": "A nonce is required and the act's nonce claim is a list that holds the live nonce: not a string, and the store is not asked.",
+      "base": "valid-nonce-required",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "nonce": [
+          "SYNTHETIC-nonce-1"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-required-and-true",
+      "rule": "V9",
+      "about": "A nonce is required and the act's nonce claim is `true`: not a string, and the store is not asked.",
+      "base": "valid-nonce-required",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "nonce": true
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-required-and-null",
+      "rule": "V9",
+      "about": "A nonce is required and the act's nonce claim is `null`: present, so it is not the missing nonce: not a string, and the store is not asked.",
+      "base": "valid-nonce-required",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "nonce": null
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-required-and-an-object",
+      "rule": "V9",
+      "about": "A nonce is required and the act's nonce claim is an object: not a string, and the store is not asked.",
+      "base": "valid-nonce-required",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "nonce": {
+          "value": "SYNTHETIC-nonce-1"
+        }
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-required-and-an-empty-string",
+      "rule": "V9",
+      "about": "A nonce is required and the act's nonce claim is the empty string: a string, so the store is asked, once, and answers that it is not live.",
+      "base": "valid-nonce-required",
+      "resign": "act",
+      "key": "agentEd",
+      "set": {
+        "nonce": ""
+      },
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce",
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-not-required-and-a-number",
+      "rule": "V9",
+      "about": "The reference case, with the calls: no nonce is required, so the act's nonce claim, a number, is an application claim and is not read. The store is not asked about it and `commit` is given no nonce.",
+      "base": "valid-nonce-not-required-not-a-string",
+      "expect": {
+        "valid": true,
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-not-required-and-a-live-string",
+      "rule": "V9",
+      "about": "No nonce is required and the act carries a live one: it is not read, the store is not asked about it, and it stays live (`commit` is given no nonce).",
+      "base": "valid-nonce-required",
+      "policy": {},
+      "expect": {
+        "valid": true,
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 1
+        }
+      }
+    },
+    {
+      "id": "sdk-nonce-issued-for-another-use",
+      "rule": "S2",
+      "about": "The reference case, with the calls: the value was issued for something other than acts, so it is not in the store that the check asks; the store is asked once and answers no. A harness never loads `noncesIssuedForOtherUses` as nonces for acts.",
+      "base": "nonce-issued-for-another-use",
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce",
+        "calls": {
+          "nonceIsLive": 1,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-order-nonce-type-and-no-keys",
+      "rule": "V9",
+      "about": "A required nonce that is a number, and no pinned key. The nonce's type is judged in step 5 without the store, before the provider's key is looked up (V9, items 6 and 9), as a missing nonce is (`sdk-order-token-signature-and-nonce-missing`); only the store's read waits for both signatures.",
+      "base": "nonce-not-a-string",
+      "pinnedKeys": {},
+      "expect": {
+        "valid": false,
+        "step": 5,
+        "reason": "step5.nonce-type",
+        "calls": {
+          "nonceIsLive": 0,
+          "commit": 0
+        }
+      }
+    },
+    {
+      "id": "sdk-mark-claim-in-an-act-is-not-read",
+      "rule": "V9",
+      "about": "Section 3: the mark counts only in the provider's word. An act that carries `ascription_domain` with the same value as its token's mark is judged as without it.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "append": {
+        "ascription_domain": "operator.example"
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-mark-claim-in-an-act-naming-another-domain-is-not-read",
+      "rule": "V9",
+      "about": "The act carries `ascription_domain` naming another domain. It is an application claim: the act is valid, and the record's `ascription` is the domain of the signed `ascription` claim and of the token's mark.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "append": {
+        "ascription_domain": "other.example"
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-mark-claim-in-an-act-that-is-a-number-is-not-read",
+      "rule": "V9",
+      "about": "The act carries `ascription_domain` as a number: not read, so no form is asked of it.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "append": {
+        "ascription_domain": 7
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "sdk-application-claims-named-like-bundle-members",
+      "rule": "C3",
+      "about": "`proofs`, `agent_token` and `signed_act` are members of the bundle, not claims of an act: an act that carries them as application claims is valid.",
+      "base": "valid-ed25519",
+      "resign": "act",
+      "key": "agentEd",
+      "append": {
+        "proofs": [
+          "x"
+        ],
+        "agent_token": "x",
+        "signed_act": 7
+      },
+      "expect": {
+        "valid": true
+      }
+    }
+  ]
+}
